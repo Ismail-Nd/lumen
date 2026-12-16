@@ -3,6 +3,7 @@ import QtQuick.Templates as T
 
 T.AbstractButton {
     id: button
+    property color ink: ui.buttonInk
     implicitHeight: ui.rowCompact
     implicitWidth: label.implicitWidth + 2 * ui.s4
     hoverEnabled: true
@@ -14,15 +15,15 @@ T.AbstractButton {
     Keys.onReturnPressed: click()
     Keys.onEnterPressed: click()
     background: Rectangle {
-        color: button.down ? ui.fillPressed : button.hovered ? ui.fillRest : "transparent"
+        color: button.down ? ui.buttonPressed : button.hovered ? ui.buttonHover : ui.buttonRest
         radius: ui.radius
-        border.width: button.visualFocus ? 1 : 0
-        border.color: ui.accent
+        border.width: 1
+        border.color: button.visualFocus ? ui.accent : ui.buttonBorder
     }
     contentItem: PanelText {
         id: label
         horizontalAlignment: Text.AlignHCenter
         text: button.text
-        color: button.enabled ? ui.text : ui.textDisabled
+        color: button.enabled ? button.ink : ui.textDisabled
     }
 }

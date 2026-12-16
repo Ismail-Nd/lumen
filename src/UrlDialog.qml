@@ -38,16 +38,34 @@ CmdSheet {
             text: button.text
             font.family: ui.font
             font.pixelSize: ui.small
-            color: !button.enabled ? ui.textDisabled : button.primary ? ui.onAccent : ui.text
+            color: !button.enabled ? ui.textDisabled : button.primary ? ui.onPrimary : ui.buttonInk
+            font.weight: button.primary ? Font.Medium : Font.Normal
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
         }
         background: Rectangle {
             radius: ui.radius
-            color: button.primary && button.enabled ? ui.accent
-                 : button.down ? ui.fillPressed : button.hovered ? ui.fillHover : ui.fillRest
-            opacity: button.down ? 0.8 : button.hovered ? 0.9 : 1
-            border.color: button.visualFocus ? ui.text : "transparent"
+            color: button.primary ? "transparent"
+                 : button.down ? ui.buttonPressed : button.hovered ? ui.buttonHover : ui.buttonRest
+            border.width: button.primary ? (button.visualFocus ? 1 : 0) : 1
+            border.color: button.visualFocus ? ui.text : ui.buttonBorder
+            Rectangle {
+                visible: button.primary
+                anchors.fill: parent
+                radius: parent.radius
+                opacity: !button.enabled ? 0.35 : button.down ? 0.82 : 1
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: ui.primaryStart }
+                    GradientStop { position: 0.55; color: ui.primaryMid }
+                    GradientStop { position: 1.0; color: ui.primaryEnd }
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    color: Qt.rgba(1, 1, 1, button.hovered && !button.down && button.enabled ? 0.12 : 0)
+                }
+            }
         }
         Keys.onReturnPressed: click()
         Keys.onEnterPressed: click()

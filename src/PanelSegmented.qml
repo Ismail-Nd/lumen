@@ -37,12 +37,13 @@ Item {
                     width: parent.width / control.choices.length
                     text: modelData
                     onClicked: control.chosen(index)
+                    ink: index === control.current ? ui.buttonInk : option.hovered ? ui.text : ui.textMuted
                     background: Rectangle {
                         radius: ui.radius
-                        color: option.down ? ui.fillPressed : option.index === control.current ? ui.fillHover
+                        color: option.down ? ui.buttonPressed : option.index === control.current ? ui.buttonHover
                                            : option.hovered ? ui.fillRest : "transparent"
-                        border.width: option.visualFocus ? 1 : 0
-                        border.color: ui.accent
+                        border.width: option.visualFocus || option.index === control.current ? 1 : 0
+                        border.color: option.visualFocus ? ui.accent : ui.buttonBorder
                     }
                 }
             }

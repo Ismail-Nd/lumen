@@ -87,6 +87,18 @@ QtObject {
     readonly property color fillHover: ink(0.12)
     readonly property color fillPressed: ink(0.18)
     readonly property color stripe: ink(0.03)
+    // Buttons carry the look's color: a plate tinted with the accent and
+    // edged in it, and a primary that is filled outright (Eclipse fills it
+    // with the logo's prism, blue through violet to ember).
+    readonly property color buttonRest: alpha(accent, light ? 0.12 : 0.11)
+    readonly property color buttonHover: alpha(accent, light ? 0.19 : 0.18)
+    readonly property color buttonPressed: alpha(accent, light ? 0.27 : 0.26)
+    readonly property color buttonBorder: alpha(accent, light ? 0.30 : 0.24)
+    readonly property color buttonInk: light ? mix(accent, fg, 0.45) : mix(accent, fg, 0.55)
+    readonly property color primaryStart: eclipse ? prism0 : accent
+    readonly property color primaryMid: eclipse ? "#9a63f0" : accent
+    readonly property color primaryEnd: eclipse ? prism3 : accent
+    readonly property color onPrimary: eclipse ? "#ffffff" : onAccent
     readonly property color onAccent: omarchy ? theme.accentForeground : (luminance(accent) > 0.5 ? "#16130d" : "#ffffff")
     readonly property color selection: omarchy ? named("selection", mix(base, accent, 0.25)) : (eclipse ? alpha(prism1, light ? 0.20 : 0.13) : alpha(accent, light ? 0.16 : 0.14))
     readonly property color seekBuffered: ink(0.28)

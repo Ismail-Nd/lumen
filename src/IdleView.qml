@@ -123,11 +123,13 @@ Item {
                     width: 32
                     height: 32
                     radius: 16
-                    color: idle.dragActive ? ui.alpha(ui.accent, 0.15) : ui.fillRest
+                    color: idle.dragActive ? ui.buttonHover : ui.buttonRest
+                    border.width: 1
+                    border.color: ui.buttonBorder
                     Glyph {
                         anchors.centerIn: parent
                         name: idle.dragActive ? "import" : "circle-plus"
-                        color: idle.dragActive ? ui.accent : ui.textMuted
+                        color: idle.dragActive ? ui.accent : ui.buttonInk
                     }
                 }
                 Text {
@@ -143,6 +145,7 @@ Item {
                     opacity: idle.dragActive ? 0 : 1
                     ChromeTextButton {
                         text: qsTr("Open File")
+                        primary: true
                         keys: qsTr("Ctrl+O")
                         onClicked: actions.run("open-file")
                     }
