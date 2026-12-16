@@ -1,6 +1,5 @@
 import QtCore
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Shapes
 
 // The start screen (design.md §4.2): a dashed drop zone with Open File and
@@ -9,6 +8,7 @@ import QtQuick.Shapes
 Item {
     id: idle
     property bool dragActive: false
+    readonly property Item dropZone: drop
 
     readonly property var recent: typeof history !== "undefined" && history.recent !== undefined ? history.recent : []
     readonly property string home: StandardPaths.writableLocation(StandardPaths.HomeLocation).toString().replace(/^file:\/\//, "")
@@ -58,20 +58,6 @@ Item {
     function remove(index) {
         if (index >= 0 && index < recent.length && typeof history.removeRecent === "function")
             history.removeRecent(recent[index].url)
-    }
-
-    // A soft pool of shade under the content, so it reads over whatever the
-    // glass lets through (a bright wallpaper, a video in the window behind).
-    RectangularShadow {
-        x: column.x - ui.s7
-        y: column.y - ui.s7
-        width: column.width + ui.s7 * 2
-        height: column.height + ui.s7 * 2
-        radius: ui.radius * 3
-        blur: 72
-        spread: 8
-        color: Qt.rgba(0, 0, 0, ui.light ? 0.10 : 0.45)
-        visible: ui.glassWindow
     }
 
     Column {

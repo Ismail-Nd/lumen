@@ -6,6 +6,8 @@ import QtQuick
 // the rest of the chrome.
 Item {
     id: bar
+    property bool introHidden: false
+    readonly property Item logo: wordmarkLogo
     property bool shown: true
     readonly property bool hovered: hover.hovered && body.visible
     readonly property bool idle: !player.hasMedia
@@ -112,9 +114,11 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: ui.s4
 
-            // Idle wordmark.
+            // Idle wordmark. Hidden while the opening flies the logo in.
             Image {
+                id: wordmarkLogo
                 visible: bar.idle
+                opacity: bar.introHidden ? 0 : 1
                 anchors.verticalCenter: parent.verticalCenter
                 width: 18
                 height: 18
@@ -127,6 +131,8 @@ Item {
                 visible: bar.idle
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Lumen"
+                opacity: bar.introHidden ? 0 : 1
+                Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
                 color: ui.text
                 font.family: ui.font
                 font.pixelSize: ui.title
