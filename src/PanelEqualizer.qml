@@ -106,7 +106,7 @@ PanelBody {
                                 width: parent.width
                                 height: Math.abs(fader.visualPosition - 0.5) * parent.height
                                 y: Math.min(0.5, fader.visualPosition) * parent.height
-                                color: ui.accent
+                                color: fader.visualPosition < 0.5 ? ui.prism3 : ui.prism0
                             }
                         }
                         handle: Rectangle {
@@ -140,6 +140,9 @@ PanelBody {
         onAdjusted: amount => stateEq.update(stateEq.bands, amount, "custom", true)
     }
     Row {
+        x: ui.s6 - ui.s3
+        spacing: ui.s3
+        topPadding: ui.s3
         PanelButton {
             text: qsTr("Save preset")
             onClicked: {

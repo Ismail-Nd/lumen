@@ -4,6 +4,8 @@ import QtQuick.Templates as T
 T.AbstractButton {
     id: button
     property color ink: ui.buttonInk
+    // In a Column it lines up with the row labels; Rows place it themselves.
+    x: ui.s6 - ui.s3
     implicitHeight: ui.rowCompact
     implicitWidth: label.implicitWidth + 2 * ui.s4
     hoverEnabled: true

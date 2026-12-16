@@ -54,11 +54,11 @@ Item {
             height: 3
             radius: ui.radius
             color: ui.fillHover
-            Rectangle {
+            PrismFill {
                 anchors.left: parent.left
                 width: parent.width * slider.position
+                span: parent.width
                 height: parent.height
-                color: ui.accent
                 radius: ui.radius
             }
         }
@@ -71,6 +71,8 @@ Item {
             visible: slider.hovered || slider.pressed || slider.visualFocus
             radius: width / 2
             color: ui.text
+            border.width: 2
+            border.color: ui.panel
         }
     }
     PanelText {

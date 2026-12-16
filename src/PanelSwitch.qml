@@ -14,7 +14,13 @@ PanelRow {
         width: ui.row
         height: ui.s6
         radius: ui.radius
-        color: control.on ? ui.accent : ui.fillHover
+        color: ui.fillHover
+        PrismFill {
+            anchors.fill: parent
+            radius: parent.radius
+            opacity: control.on ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 120 } }
+        }
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             anchors.left: parent.left
@@ -22,7 +28,7 @@ PanelRow {
             width: ui.s5
             height: width
             radius: width / 2
-            color: control.on ? ui.onAccent : ui.textMuted
+            color: control.on ? (ui.eclipse ? "#ffffff" : ui.onAccent) : ui.textMuted
         }
     }
 }

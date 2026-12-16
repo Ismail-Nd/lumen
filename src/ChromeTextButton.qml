@@ -70,8 +70,9 @@ AbstractButton {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: control.keys !== ""
                 text: control.keys
-                ink: control.primary ? ui.alpha(ui.onPrimary, 0.85) : control.ghost ? ui.textMuted : ui.alpha(ui.buttonInk, 0.8)
-                color: control.primary ? ui.alpha(ui.onPrimary, 0.18) : control.ghost ? ui.fillRest : ui.buttonRest
+                // On a colored button the shortcut is a quiet hint, no cap.
+                ink: control.primary ? ui.alpha(ui.onPrimary, 0.62) : control.ghost ? ui.textMuted : ui.alpha(ui.buttonInk, 0.55)
+                color: control.ghost ? ui.fillRest : "transparent"
             }
         }
     }

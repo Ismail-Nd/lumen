@@ -174,6 +174,18 @@ Item {
             spacing: ui.s1
 
             IconButton {
+                // One click flips between light and dark; Ctrl+Shift+D also
+                // offers following the desktop. The Omarchy look follows the
+                // desktop theme alone, so it has no switch.
+                visible: bar.idle && !ui.omarchy
+                icon: ui.light ? "moon" : "sun"
+                tip: ui.light ? qsTr("Dark theme (Ctrl+Shift+D)") : qsTr("Light theme (Ctrl+Shift+D)")
+                onClicked: {
+                    if (typeof settings.setValue === "function")
+                        settings.setValue("lumen.mode", ui.light ? "dark" : "light")
+                }
+            }
+            IconButton {
                 visible: bar.idle
                 icon: "command"
                 tip: qsTr("Command palette (Ctrl+K)")

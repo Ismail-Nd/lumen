@@ -132,6 +132,9 @@ ApplicationWindow {
                 id: videoLoader
                 anchors.fill: parent
                 active: player.active
+                // Closed, the surface would still cover the start screen with
+                // the last frame or a cleared, see-through texture; hide it.
+                visible: player.hasMedia
                 // OpenGL is the fast path; the software renderer only covers
                 // a scene graph that has no GL (offscreen, broken drivers).
                 sourceComponent: GraphicsInfo.api === GraphicsInfo.Software ? softwareVideo : glVideo

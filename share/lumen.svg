@@ -1,50 +1,45 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <!-- The prism: deep blue above, lavender and pink through the middle,
-         ember orange below, the light of an eclipse's rim. -->
-    <linearGradient id="prism" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2f6bff"/>
-      <stop offset="0.38" stop-color="#8fb4ff"/>
-      <stop offset="0.6" stop-color="#f3b7f0"/>
-      <stop offset="0.82" stop-color="#ff8a4a"/>
-      <stop offset="1" stop-color="#ff5a1f"/>
-    </linearGradient>
-    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
-      <stop offset="0.35" stop-color="#ffffff" stop-opacity="0.04"/>
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
-    <radialGradient id="body" cx="0.5" cy="0.38" r="0.75">
-      <stop offset="0" stop-color="#16161c"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#141419"/>
       <stop offset="1" stop-color="#050507"/>
+    </linearGradient>
+    <linearGradient id="base" x1="0.08" y1="0.95" x2="0.92" y2="0.05">
+      <stop offset="0" stop-color="#1d5bff"/>
+      <stop offset="0.32" stop-color="#6fa4ff"/>
+      <stop offset="0.58" stop-color="#f6e9f6"/>
+      <stop offset="1" stop-color="#f3a3ef"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.12" cy="0.08" r="0.62">
+      <stop offset="0" stop-color="#ffa313" stop-opacity="1"/>
+      <stop offset="0.45" stop-color="#ffbe4a" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#ffd27a" stop-opacity="0"/>
     </radialGradient>
-    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="18"/>
-    </filter>
-    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="4"/>
-    </filter>
-    <filter id="fringe" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="5"/>
-    </filter>
-    <clipPath id="squircle">
-      <rect x="16" y="16" width="480" height="480" rx="118"/>
-    </clipPath>
+    <radialGradient id="rose" cx="0.95" cy="0.92" r="0.55">
+      <stop offset="0" stop-color="#e889f7" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#f3b7f0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="deep" cx="0.02" cy="0.98" r="0.45">
+      <stop offset="0" stop-color="#0a4dff" stop-opacity="1"/>
+      <stop offset="1" stop-color="#2f6bff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="core" cx="0.58" cy="0.42" r="0.32">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.65"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.02"/>
+    </linearGradient>
   </defs>
-
-  <!-- Body: a black squircle with a faint top sheen and a hairline edge. -->
-  <rect x="16" y="16" width="480" height="480" rx="118" fill="url(#body)"/>
-  <g clip-path="url(#squircle)">
-    <!-- The eclipse: a wide prismatic bloom, a tight bright rim, and the
-         dark disc nudged upward so the light pools below. -->
-    <circle cx="256" cy="262" r="132" fill="none" stroke="url(#prism)" stroke-width="34" filter="url(#glow)" opacity="0.95"/>
-    <circle cx="256" cy="262" r="128" fill="none" stroke="url(#prism)" stroke-width="10" filter="url(#soft)"/>
-    <circle cx="256" cy="248" r="126" fill="#050507"/>
-    <!-- The play mark, with a chromatic fringe: blue up-left, ember down-right. -->
-    <path d="M226 196 Q226 184 237 190 L316 238 Q326 245 316 252 L237 300 Q226 306 226 294 Z" fill="#3f7bff" opacity="0.85" filter="url(#fringe)" transform="translate(2,-5)"/>
-    <path d="M226 196 Q226 184 237 190 L316 238 Q326 245 316 252 L237 300 Q226 306 226 294 Z" fill="#ff6a2b" opacity="0.85" filter="url(#fringe)" transform="translate(14,6)"/>
-    <path d="M226 196 Q226 184 237 190 L316 238 Q326 245 316 252 L237 300 Q226 306 226 294 Z" fill="#ffffff" transform="translate(8,0)"/>
+  <rect x="0" y="0" width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect x="1" y="1" width="510" height="510" rx="115" fill="none" stroke="url(#rim)" stroke-width="2"/>
+  <g transform="rotate(-7 256 256)">
+    <path d="M166 124 C 212 138 306 136 352 122 C 382 113 402 132 398 162 C 390 214 388 290 396 342 C 400 372 380 394 350 386 C 304 374 212 374 164 392 C 134 402 112 382 116 352 C 124 298 126 216 120 166 C 116 136 138 116 166 124 Z" fill="url(#base)"/>
+    <path d="M166 124 C 212 138 306 136 352 122 C 382 113 402 132 398 162 C 390 214 388 290 396 342 C 400 372 380 394 350 386 C 304 374 212 374 164 392 C 134 402 112 382 116 352 C 124 298 126 216 120 166 C 116 136 138 116 166 124 Z" fill="url(#deep)"/>
+    <path d="M166 124 C 212 138 306 136 352 122 C 382 113 402 132 398 162 C 390 214 388 290 396 342 C 400 372 380 394 350 386 C 304 374 212 374 164 392 C 134 402 112 382 116 352 C 124 298 126 216 120 166 C 116 136 138 116 166 124 Z" fill="url(#rose)"/>
+    <path d="M166 124 C 212 138 306 136 352 122 C 382 113 402 132 398 162 C 390 214 388 290 396 342 C 400 372 380 394 350 386 C 304 374 212 374 164 392 C 134 402 112 382 116 352 C 124 298 126 216 120 166 C 116 136 138 116 166 124 Z" fill="url(#sun)"/>
+    <path d="M166 124 C 212 138 306 136 352 122 C 382 113 402 132 398 162 C 390 214 388 290 396 342 C 400 372 380 394 350 386 C 304 374 212 374 164 392 C 134 402 112 382 116 352 C 124 298 126 216 120 166 C 116 136 138 116 166 124 Z" fill="url(#core)"/>
+    <path d="M224 206 C 224 194 236 187 247 193 L 316 241 C 327 248 327 264 316 271 L 247 319 C 236 325 224 318 224 306 Z" fill="#08080b"/>
   </g>
-  <rect x="16.75" y="16.75" width="478.5" height="478.5" rx="117.25" fill="url(#sheen)" opacity="0.5"/>
-  <rect x="16.75" y="16.75" width="478.5" height="478.5" rx="117.25" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="1.5"/>
 </svg>

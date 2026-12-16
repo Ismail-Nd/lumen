@@ -108,6 +108,9 @@ PanelBody {
         onSubmitted: value => tracks.saveMark(value)
     }
     Row {
+        x: ui.s6 - ui.s3
+        spacing: ui.s3
+        topPadding: ui.s3
         PanelButton {
             enabled: !!player.path
             text: editor.visible ? qsTr("Save bookmark") : qsTr("Add bookmark")
@@ -141,6 +144,9 @@ PanelBody {
         }
     }
     Row {
+        x: ui.s6 - ui.s3
+        spacing: ui.s3
+        topPadding: ui.s3
         PanelButton {
             text: qsTr("Pin current")
             enabled: !!player.path && !tracks.favorites.some(f => f.path === player.path)
