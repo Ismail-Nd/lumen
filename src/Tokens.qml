@@ -53,11 +53,11 @@ QtObject {
     readonly property color bgVideo: "#000000"
     // How opaque the glass is: enough that muted text keeps its contrast
     // over a busy wallpaper, little enough that the blur reads as glass.
-    readonly property real glassAlpha: light ? 0.88 : 0.78
+    readonly property real glassAlpha: light ? 0.94 : 0.90
     // The window itself, behind everything but video.
     readonly property color shell: glassWindow ? alpha(base, glassAlpha) : base
     // The side panel: a touch lifted from the shell, still glass.
-    readonly property color panel: glassWindow ? alpha(mix(base, fg, 0.035), glassAlpha + 0.04) : mix(base, fg, 0.035)
+    readonly property color panel: glassWindow ? alpha(mix(base, fg, 0.035), Math.min(1, glassAlpha + 0.03)) : mix(base, fg, 0.035)
     readonly property color surface: mix(base, fg, 0.04)
     readonly property color surfaceRaised: mix(base, fg, light ? 0.03 : 0.07)
     readonly property color glass: alpha(mix(base, fg, light ? 0.02 : 0.06), light ? 0.90 : 0.80)

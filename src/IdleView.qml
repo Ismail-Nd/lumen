@@ -1,5 +1,6 @@
 import QtCore
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Shapes
 
 // The start screen (design.md §4.2): a dashed drop zone with Open File and
@@ -59,6 +60,20 @@ Item {
             history.removeRecent(recent[index].url)
     }
 
+    // A soft pool of shade under the content, so it reads over whatever the
+    // glass lets through (a bright wallpaper, a video in the window behind).
+    RectangularShadow {
+        x: column.x - ui.s7
+        y: column.y - ui.s7
+        width: column.width + ui.s7 * 2
+        height: column.height + ui.s7 * 2
+        radius: ui.radius * 3
+        blur: 72
+        spread: 8
+        color: Qt.rgba(0, 0, 0, ui.light ? 0.10 : 0.45)
+        visible: ui.glassWindow
+    }
+
     Column {
         id: column
         anchors.horizontalCenter: parent.horizontalCenter
@@ -79,7 +94,7 @@ Item {
                     strokeColor: idle.dragActive ? ui.accent : dropArea.containsMouse ? ui.fillPressed : ui.border
                     strokeStyle: ShapePath.DashLine
                     dashPattern: [4, 4]
-                    fillColor: idle.dragActive ? ui.mix(ui.bg, ui.accent, 0.06) : ui.stripe
+                    fillColor: idle.dragActive ? ui.mix(ui.bg, ui.accent, 0.06) : ui.alpha(ui.surface, 0.7)
                     joinStyle: ShapePath.MiterJoin
                     PathRectangle {
                         x: 0.5
