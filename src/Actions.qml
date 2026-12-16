@@ -261,6 +261,29 @@ Item {
             if (win.panel) win.panel = ""
             else if (win.fullscreen) run("fullscreen")
         })
+        add("theme-lumen", qsTr("Theme: Lumen"), windowGroup, "sparkles", "", () => {
+            if (typeof settings.setValue === "function") settings.setValue("look", "lumen")
+            win.showOsd("sparkles", qsTr("Lumen theme"))
+        })
+        add("theme-omarchy", qsTr("Theme: follow Omarchy"), windowGroup, "palette", "", () => {
+            if (typeof settings.setValue === "function") settings.setValue("look", "omarchy")
+            win.showOsd("palette", qsTr("Omarchy theme"))
+        })
+        add("theme-mode", qsTr("Theme: cycle dark, light, auto"), windowGroup, "moon", "Ctrl+Shift+D", () => {
+            if (typeof settings.setValue !== "function")
+                return
+            const next = {"auto": "dark", "dark": "light", "light": "auto"}[settings.value("lumen.mode", "auto")] || "auto"
+            settings.setValue("lumen.mode", next)
+            win.showOsd(next === "light" ? "sun" : "moon",
+                        next === "dark" ? qsTr("Dark") : next === "light" ? qsTr("Light") : qsTr("Follow the desktop"))
+        })
+        add("toggle-glass", qsTr("Glass window"), windowGroup, "layers", "Ctrl+Shift+G", () => {
+            if (typeof settings.setValue !== "function")
+                return
+            const on = !settings.value("glass", true)
+            settings.setValue("glass", on)
+            win.showOsd("layers", on ? qsTr("Glass on") : qsTr("Glass off"))
+        })
         add("always-on-top", qsTr("Always on top"), windowGroup, "pin", "Ctrl+T", () => {
             win.flags = win.flags ^ Qt.WindowStaysOnTopHint
             const pinned = win.flags & Qt.WindowStaysOnTopHint

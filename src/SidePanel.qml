@@ -34,7 +34,7 @@ FocusScope {
     }
     Rectangle {
         anchors.fill: parent
-        color: win.fullscreen ? ui.glass : ui.surface
+        color: win.fullscreen ? ui.glass : ui.panel
         Rectangle {
             anchors.left: parent.left
             width: 1

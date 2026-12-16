@@ -140,8 +140,8 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: 6
-            color: theme.light ? "white" : ui.text
-            border.width: theme.light ? 1 : 0
+            color: ui.light ? "white" : ui.text
+            border.width: ui.light ? 1 : 0
             border.color: ui.border
         }
     }

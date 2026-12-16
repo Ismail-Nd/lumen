@@ -15,7 +15,7 @@ pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv)
 
 # Every QML file, icon and catalog in src/ goes into the binary without a line
 # here or in a hand-kept .qrc: the list is regenerated whenever a file is added.
-file(GLOB lumen_qml CONFIGURE_DEPENDS RELATIVE ${CMAKE_SOURCE_DIR}/src src/*.qml src/icons/*.svg src/i18n/*.json)
+file(GLOB lumen_qml CONFIGURE_DEPENDS RELATIVE ${CMAKE_SOURCE_DIR}/src src/*.qml src/icons/*.svg src/i18n/*.json src/fonts/*.ttf)
 set(lumen_qrc_body "<RCC>\n  <qresource prefix=\"/\">\n    <file alias=\"lumen.svg\">${CMAKE_SOURCE_DIR}/share/lumen.svg</file>\n")
 foreach(f ${lumen_qml})
   string(APPEND lumen_qrc_body "    <file alias=\"${f}\">${CMAKE_SOURCE_DIR}/src/${f}</file>\n")

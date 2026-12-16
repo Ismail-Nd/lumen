@@ -413,6 +413,8 @@ private slots:
         context->setContextProperty("translator", &translator);
         context->setContextProperty("theme", &theme);
         context->setContextProperty("monoFamily", QString("monospace"));
+        context->setContextProperty("uiFamily", QString("IBM Plex Sans"));
+        context->setContextProperty("codeFamily", QString("Lilex"));
         context->setContextProperty("player", &player);
         context->setContextProperty("playlist", &playlist);
         context->setContextProperty("history", &history);

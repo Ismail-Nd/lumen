@@ -95,8 +95,8 @@ Row {
                 width: 10
                 height: 10
                 radius: 5
-                color: theme.light ? "white" : ui.text
-                border.width: theme.light ? 1 : 0
+                color: ui.light ? "white" : ui.text
+                border.width: ui.light ? 1 : 0
                 border.color: ui.border
             }
         }

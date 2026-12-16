@@ -32,6 +32,9 @@ int main(int argc, char *argv[]) {
     // mpv renders through OpenGL, so the scene graph must use it too; it has
     // to be chosen before the first window exists.
     QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
+    // A translucent window, so the compositor can blur the desktop behind
+    // Lumen's glass. Video itself is always drawn opaque.
+    QQuickWindow::setDefaultAlphaBuffer(true);
     QGuiApplication app(argc, argv);
     app.setApplicationName("lumen");
     app.setApplicationVersion("0.1.0");
@@ -65,10 +68,19 @@ int main(int argc, char *argv[]) {
     thumbnails.attach(&player);
     mediaInfo.attach(&player);
 
-    // Lumen is set in the desktop's monospace, as Monodrive is on Omarchy.
+    // IBM Plex Sans and Lilex, the faces Monodrive sets its interface in on
+    // Linux, ship inside the binary so Lumen looks the same on every machine.
+    // The desktop's monospace stays available for the Omarchy look.
+    QString uiFamily = "IBM Plex Sans", codeFamily = "Lilex";
+    for (const char *face : {"IBMPlexSans-Regular", "IBMPlexSans-Medium", "IBMPlexSans-SemiBold", "Lilex-Regular", "Lilex-Medium"}) {
+        const int id = QFontDatabase::addApplicationFont(QString(":/fonts/%1.ttf").arg(face));
+        if (id < 0)
+            qWarning("lumen: could not load the %s font", face);
+    }
     const QString mono = QFontDatabase::systemFont(QFontDatabase::FixedFont).family();
-    QFont font(mono);
+    QFont font(uiFamily);
     font.setPixelSize(13);
+    font.setHintingPreference(QFont::PreferNoHinting);
     app.setFont(font);
 
     qmlRegisterType<MpvVideo>("Lumen", 1, 0, "MpvVideo");
@@ -82,6 +94,8 @@ int main(int argc, char *argv[]) {
     engine.addImageProvider("icon", new IconProvider);
     engine.addImageProvider("thumb", Thumbnailer::provider());
     engine.rootContext()->setContextProperty("monoFamily", mono);
+    engine.rootContext()->setContextProperty("uiFamily", uiFamily);
+    engine.rootContext()->setContextProperty("codeFamily", codeFamily);
     engine.rootContext()->setContextProperty("player", &player);
     engine.rootContext()->setContextProperty("playlist", &playlist);
     engine.rootContext()->setContextProperty("history", &history);

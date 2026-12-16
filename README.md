@@ -72,7 +72,15 @@ cmake --install build --prefix ~/.local   # adds Lumen to the app launcher
 
 ## Design
 
-The interface follows [docs/design.md](docs/design.md): one ink color at fixed alphas, hairline borders, dense rows, accent only for focus and progress, and the desktop's monospace font. These come from Monodrive's visual language. Icons are [Lucide](https://lucide.dev) (ISC, see `src/icons/LICENSE-lucide.txt`).
+Lumen has its own look by default. The window is graphite glass, and Hyprland blurs the desktop behind it. Text is a warm paper-white, and the one accent is a soft lamplight gold. A light "paper" variant follows the desktop's light or dark setting. Text is set in IBM Plex Sans with Lilex for monospace, the faces Monodrive ships on Linux, both bundled. Switch looks from the palette (Ctrl+K → "Theme"):
+
+| Command | Key |
+|---|---|
+| Theme: Lumen / Theme: follow Omarchy | — |
+| Theme: cycle dark, light, auto | Ctrl+Shift+D |
+| Glass window on/off | Ctrl+Shift+G |
+
+The rest follows [docs/design.md](docs/design.md): one ink color at fixed alphas, hairline borders, dense rows, and the accent only for focus and progress, after Monodrive's visual language. Icons are [Lucide](https://lucide.dev) (ISC, see `src/icons/LICENSE-lucide.txt`); fonts are IBM Plex Sans and Lilex (SIL OFL, see `src/fonts/`).
 
 ## License
 

@@ -14,14 +14,17 @@ ApplicationWindow {
     minimumHeight: 320
     visible: true
     title: player.hasMedia && player.title !== "" ? player.title + " — Lumen" : "Lumen"
-    color: player.hasMedia ? ui.bgVideo : ui.bg
+    // The window is clear; the stage and the side panel paint their own glass
+    // (or black behind video), so the compositor's blur shows through them.
+    color: "transparent"
+    background: Item {}
     font.family: ui.font
     font.pixelSize: ui.body
 
-    Material.theme: theme.light ? Material.Light : Material.Dark
-    Material.accent: theme.accent
-    Material.background: theme.background
-    Material.foreground: theme.foreground
+    Material.theme: ui.light ? Material.Light : Material.Dark
+    Material.accent: ui.accent
+    Material.background: ui.bg
+    Material.foreground: ui.text
 
     readonly property bool rightToLeft: Qt.application.layoutDirection === Qt.RightToLeft
     property Tokens ui: Tokens {}
@@ -99,8 +102,7 @@ ApplicationWindow {
 
             Rectangle {
                 anchors.fill: parent
-                color: ui.bgVideo
-                visible: player.hasMedia
+                color: player.hasMedia || win.fullscreen ? ui.bgVideo : ui.shell
             }
 
             // Created with the first file and kept: creating it starts the

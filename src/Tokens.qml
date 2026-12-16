@@ -1,49 +1,90 @@
 import QtQuick
 
-// Lumen's design tokens (docs/design.md §3), derived live from the Omarchy
-// theme. Every view takes its colors, sizes and motion from here through the
-// `ui` id that Main.qml gives this object; nothing invents its own numbers.
+// Lumen's design tokens (docs/design.md §3). Two looks share one formula:
+// "lumen", Lumen's own graphite glass with warm ink and one lamplight
+// accent, and "omarchy", which follows the desktop theme live. Every view
+// takes its colors, sizes and motion from here through the `ui` id that
+// Main.qml gives this object; nothing invents its own numbers.
 QtObject {
-    // ink(a): the theme's foreground at alpha a. Every grey is one of these.
-    function ink(a) { return Qt.rgba(theme.foreground.r, theme.foreground.g, theme.foreground.b, a) }
+    id: tokens
+
+    // ── Preferences, followed live ───────────────────────────────────────
+    function pref(key, fallback) {
+        return typeof settings.value === "function" ? settings.value(key, fallback) : fallback
+    }
+    property string look: pref("look", "lumen")
+    // "auto" follows the desktop's light or dark; "dark" and "light" pin it.
+    property string mode: pref("lumen.mode", "auto")
+    // The window is translucent and Hyprland blurs the desktop behind it.
+    property bool glassWindow: pref("glass", true)
+    property Connections watcher: Connections {
+        target: settings
+        ignoreUnknownSignals: true
+        function onChanged(key) {
+            if (key === "look") tokens.look = tokens.pref("look", "lumen")
+            else if (key === "lumen.mode") tokens.mode = tokens.pref("lumen.mode", "auto")
+            else if (key === "glass") tokens.glassWindow = tokens.pref("glass", true)
+        }
+    }
+    readonly property bool omarchy: look === "omarchy"
+    readonly property bool light: omarchy ? theme.light : (mode === "auto" ? theme.light : mode === "light")
+
+    // ── The three base colors every other color is derived from ──────────
+    // Lumen dark: graphite with a breath of indigo, warm paper-white ink and
+    // a soft lamplight gold, the one color that ever stands out.
+    readonly property color base: omarchy ? theme.background : (light ? "#f5f3ee" : "#111217")
+    readonly property color fg: omarchy ? theme.foreground : (light ? "#1c1b19" : "#ebe8e2")
+    readonly property color accent: omarchy ? theme.accent : (light ? "#b5761c" : "#f2c46d")
+
+    // ink(a): the foreground at alpha a. Every grey is one of these.
+    function ink(a) { return Qt.rgba(fg.r, fg.g, fg.b, a) }
     function mix(a, b, t) {
         return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1)
     }
     function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
     function named(key, fallback) {
-        const c = theme.colors[key]
+        const c = omarchy ? theme.colors[key] : undefined
         return c !== undefined ? c : fallback
     }
+    function luminance(c) { return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b }
 
     // Color (§3.1)
-    readonly property color bg: theme.background
+    readonly property color bg: base
     readonly property color bgVideo: "#000000"
-    readonly property color surface: mix(theme.background, theme.foreground, 0.04)
-    readonly property color surfaceRaised: mix(theme.background, theme.foreground, 0.07)
-    readonly property color glass: alpha(surfaceRaised, theme.light ? 0.92 : 0.84)
+    // How opaque the glass is: enough that muted text keeps its contrast
+    // over a busy wallpaper, little enough that the blur reads as glass.
+    readonly property real glassAlpha: light ? 0.88 : 0.78
+    // The window itself, behind everything but video.
+    readonly property color shell: glassWindow ? alpha(base, glassAlpha) : base
+    // The side panel: a touch lifted from the shell, still glass.
+    readonly property color panel: glassWindow ? alpha(mix(base, fg, 0.035), glassAlpha + 0.04) : mix(base, fg, 0.035)
+    readonly property color surface: mix(base, fg, 0.04)
+    readonly property color surfaceRaised: mix(base, fg, light ? 0.03 : 0.07)
+    readonly property color glass: alpha(mix(base, fg, light ? 0.02 : 0.06), light ? 0.90 : 0.80)
     readonly property color hairline: ink(0.06)
-    readonly property color border: ink(0.12)
-    readonly property color text: theme.foreground
-    readonly property color textMuted: ink(0.65)
+    readonly property color border: ink(light ? 0.12 : 0.10)
+    readonly property color text: fg
+    readonly property color textMuted: ink(0.62)
     readonly property color icon: ink(0.55)
     readonly property color textDisabled: ink(0.30)
-    readonly property color fillRest: ink(0.08)
-    readonly property color fillHover: ink(0.14)
-    readonly property color fillPressed: ink(0.20)
+    readonly property color fillRest: ink(0.07)
+    readonly property color fillHover: ink(0.12)
+    readonly property color fillPressed: ink(0.18)
     readonly property color stripe: ink(0.03)
-    readonly property color accent: theme.accent
-    readonly property color onAccent: theme.accentForeground
-    readonly property color selection: named("selection", mix(theme.background, theme.accent, 0.25))
-    readonly property color seekBuffered: ink(0.30)
-    readonly property color danger: named("red", "#e06c75")
-    readonly property color success: named("green", "#98c379")
-    readonly property color sectionLabel: named("blue", theme.accent)
-    readonly property color scrim: Qt.rgba(0, 0, 0, theme.light ? 0.15 : 0.30)
-    readonly property color shadow: Qt.rgba(0, 0, 0, 0.25)
+    readonly property color onAccent: omarchy ? theme.accentForeground : (luminance(accent) > 0.5 ? "#16130d" : "#ffffff")
+    readonly property color selection: omarchy ? named("selection", mix(base, accent, 0.25)) : alpha(accent, light ? 0.16 : 0.14)
+    readonly property color seekBuffered: ink(0.28)
+    readonly property color danger: named("red", light ? "#c4472f" : "#ec7a62")
+    readonly property color success: named("green", light ? "#4d8a45" : "#93cf8c")
+    // Section labels stay quiet in Lumen's look; Omarchy's apps tint them blue.
+    readonly property color sectionLabel: omarchy ? named("blue", accent) : ink(0.45)
+    readonly property color scrim: Qt.rgba(0, 0, 0, light ? 0.12 : 0.35)
+    readonly property color shadow: Qt.rgba(0, 0, 0, light ? 0.14 : 0.35)
 
     // Radius (§3.2)
-    readonly property int radius: Math.min(theme.radius, 4)
-    readonly property int radiusThumb: Math.min(theme.radius, 2)
+    // Omarchy's look rounds as its apps do; Lumen's own is softly rounded.
+    readonly property int radius: omarchy ? Math.min(theme.radius, 4) : 6
+    readonly property int radiusThumb: omarchy ? Math.min(theme.radius, 2) : 4
 
     // Spacing (§3.3)
     readonly property int s1: 2
@@ -55,9 +96,11 @@ QtObject {
     readonly property int s7: 24
     readonly property int s8: 32
 
-    // Type (§3.4). The whole UI is set in the desktop's monospace, as
-    // Monodrive does on Omarchy.
-    readonly property string font: monoFamily
+    // Type (§3.4): IBM Plex Sans for the interface and Lilex for code and
+    // key caps, the pair Monodrive (and Zed) ship on Linux; both are compiled
+    // into the binary. Omarchy's look uses the desktop's monospace instead.
+    readonly property string font: omarchy ? monoFamily : uiFamily
+    readonly property string mono: omarchy ? monoFamily : codeFamily
     readonly property int caption: 11
     readonly property int small: 12
     readonly property int body: 13

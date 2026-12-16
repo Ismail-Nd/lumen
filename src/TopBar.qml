@@ -78,7 +78,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             visible: bar.idle
-            color: ui.bg
+            color: "transparent"
             Rectangle {
                 anchors.left: parent.left
                 anchors.right: parent.right
