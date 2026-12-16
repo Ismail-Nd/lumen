@@ -1,0 +1,79 @@
+# Lumen
+
+A fast, keyboard-first media player for Omarchy. It has the feature set of the classic Windows power players (playlist, A‑B repeat, frame stepping, equalizer, subtitle and audio sync, video adjustments, bookmarks, resume) in a thin, quiet interface that follows your Omarchy theme and language live.
+
+![Playing, with the playlist panel](docs/screenshots/playing.png)
+
+| Start screen | Command palette |
+|---|---|
+| ![Idle](docs/screenshots/idle.png) | ![Palette](docs/screenshots/palette.png) |
+
+## Why it's fast
+
+- The window opens without starting the video engine. libmpv starts with the first file.
+- Video is drawn by libmpv straight into the window through OpenGL, with hardware decoding (`hwdec=auto-safe`).
+- Dragging the seek bar jumps keyframe to keyframe, which shows a frame at once, and lands on the exact frame when you let go. A large back buffer makes seeking backwards inside what was just played instant.
+- Seek-bar previews come from a second, low-priority mpv instance: ~30 ms for a new frame, instant from the cache, and prefetched in the background.
+- Nothing slow runs on the interface thread: media info, folder scans and file dialogs all run in the background.
+
+## Features
+
+- **Playback:** play/pause, stop, previous/next, speed 0.1×–16× (C/X/Z), frame step forward and back, A‑B repeat, repeat one/all, shuffle, resume where you left off, go to a time or percentage.
+- **Playlist:** drag-and-drop files and folders (natural sort), add, remove, drag to reorder, sort, search, M3U save/load, total duration.
+- **Video:** aspect ratio, crop, zoom and pan, rotate, flip, brightness/contrast/saturation/gamma/hue, deinterlace, sharpen and denoise, hardware decoding toggle, screenshots (Ctrl+E).
+- **Audio:** track selection, delay, boost up to 200%, normalization, downmix, pitch correction, a 10-band equalizer with presets and preamp.
+- **Subtitles:** track and secondary track, load external, delay, size, position, encoding, style, ASS override.
+- **Library:** recent files with progress, bookmarks per file, chapters, media info (codec, HDR, bitrate, channels, live dropped frames).
+- **Streams:** open a URL (Ctrl+U); YouTube and other sites play through yt-dlp.
+- **Interface:** a Zed-style command palette (Ctrl+K: `>` files, `#` chapters, `@` tracks, `:` time), a searchable shortcut sheet (`?`), a right-click menu, a floating control bar that hides itself, on-screen messages, fullscreen, always on top, window size presets.
+
+## Shortcuts
+
+Press `?` in the app for the full, searchable list. The most used:
+
+| Key | Action |
+|---|---|
+| Space | Play / pause |
+| ← / → | Seek 5 s |
+| Ctrl+← / Ctrl+→ | Seek 30 s |
+| Shift+← / Shift+→ | Seek 1 s, exact |
+| 0–9 | Jump to 0–90% |
+| ↑ / ↓, wheel | Volume |
+| M, middle click | Mute |
+| Enter, F11, double-click | Fullscreen |
+| F / D | Next / previous frame |
+| C / X / Z | Faster / slower / normal speed |
+| F5 / F6 / F8 | Loop start / loop end / cycle A‑B repeat |
+| PgUp / PgDn | Previous / next chapter |
+| Ctrl+PgUp / Ctrl+PgDn | Previous / next file |
+| A / S | Cycle audio / subtitle track |
+| [ / ] | Subtitles earlier / later |
+| Ctrl+E | Screenshot |
+| Ctrl+B | Add bookmark |
+| Ctrl+O / Ctrl+F / Ctrl+U | Open files / folder / URL |
+| Ctrl+L | Playlist panel |
+| Ctrl+Shift+E | Equalizer |
+| Ctrl+I | Media info |
+| Ctrl+K | Command palette |
+| ? | All shortcuts |
+| Q | Quit |
+
+## Build
+
+Needs `cmake`, a C++20 compiler, Qt 6 (base, declarative, svg, wayland), `mpv` (libmpv) and `ffmpeg` (for ffprobe); all part of Omarchy.
+
+```sh
+bin/build        # into build/
+bin/test         # builds, then runs the tests offscreen
+cmake --install build --prefix ~/.local   # adds Lumen to the app launcher
+```
+
+`LUMEN_DEBUG=1 lumen file.mkv` prints mpv's own log.
+
+## Design
+
+The interface follows [docs/design.md](docs/design.md): one ink color at fixed alphas, hairline borders, dense rows, accent only for focus and progress, and the desktop's monospace font. These come from Monodrive's visual language. Icons are [Lucide](https://lucide.dev) (ISC, see `src/icons/LICENSE-lucide.txt`).
+
+## License
+
+MIT, see [LICENSE](LICENSE).
