@@ -112,6 +112,10 @@ bool Player::ensure() {
     opt("sub-font-size", "46");
     opt("sub-border-size", "2.5");
     opt("osd-level", "0");
+    // The software fallback converts frames with zimg by default, which
+    // intermittently came out upside down while the thumbnailer decoded in
+    // the same process; swscale has no such shared state.
+    opt("sws-allow-zimg", "no");
 
     if (mpv_initialize(m_mpv) < 0) {
         mpv_terminate_destroy(m_mpv);
