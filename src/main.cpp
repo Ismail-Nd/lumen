@@ -43,7 +43,7 @@ int main(int argc, char *argv[]) {
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
     app.setDesktopFileName("lumen");
-    app.setWindowIcon(QIcon::fromTheme("lumen", QIcon(":/lumen.svg")));
+    app.setWindowIcon(QIcon::fromTheme("lumen", QIcon(":/lumen.png")));
 
     QQuickStyle::setStyle("Material");
 

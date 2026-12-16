@@ -113,11 +113,15 @@ Item {
             spacing: ui.s4
 
             // Idle wordmark.
-            Glyph {
+            Image {
                 visible: bar.idle
                 anchors.verticalCenter: parent.verticalCenter
-                name: "monitor-play"
-                color: ui.accent
+                width: 18
+                height: 18
+                source: "qrc:/lumen-64.png"
+                sourceSize: Qt.size(36, 36)
+                smooth: true
+                mipmap: true
             }
             Text {
                 visible: bar.idle

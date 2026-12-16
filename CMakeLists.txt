@@ -16,7 +16,7 @@ pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv)
 # Every QML file, icon and catalog in src/ goes into the binary without a line
 # here or in a hand-kept .qrc: the list is regenerated whenever a file is added.
 file(GLOB lumen_qml CONFIGURE_DEPENDS RELATIVE ${CMAKE_SOURCE_DIR}/src src/*.qml src/icons/*.svg src/i18n/*.json src/fonts/*.ttf)
-set(lumen_qrc_body "<RCC>\n  <qresource prefix=\"/\">\n    <file alias=\"lumen.svg\">${CMAKE_SOURCE_DIR}/share/lumen.svg</file>\n")
+set(lumen_qrc_body "<RCC>\n  <qresource prefix=\"/\">\n    <file alias=\"lumen.svg\">${CMAKE_SOURCE_DIR}/share/lumen.svg</file>\n    <file alias=\"lumen.png\">${CMAKE_SOURCE_DIR}/share/icons/256x256/lumen.png</file>\n    <file alias=\"lumen-64.png\">${CMAKE_SOURCE_DIR}/share/icons/64x64/lumen.png</file>\n")
 foreach(f ${lumen_qml})
   string(APPEND lumen_qrc_body "    <file alias=\"${f}\">${CMAKE_SOURCE_DIR}/src/${f}</file>\n")
 endforeach()
@@ -57,4 +57,9 @@ include(GNUInstallDirs)
 install(TARGETS lumen RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES share/lumen.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES share/lumen.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+# Raster sizes too: the logo's glow is an SVG blur filter, which some icon
+# renderers (Qt's own among them) skip.
+foreach(size 16 24 32 48 64 128 256 512)
+  install(FILES share/icons/${size}x${size}/lumen.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps)
+endforeach()
 install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/lumen)

@@ -1,3 +1,5 @@
+<img src="docs/logo.png" width="96" alt="Lumen logo">
+
 # Lumen
 
 A fast, keyboard-first media player for Omarchy. It has the feature set of the classic Windows power players (playlist, A‑B repeat, frame stepping, equalizer, subtitle and audio sync, video adjustments, bookmarks, resume) in a thin, quiet interface that follows your Omarchy theme and language live.
@@ -72,15 +74,15 @@ cmake --install build --prefix ~/.local   # adds Lumen to the app launcher
 
 ## Design
 
-Lumen has its own look by default. The window is graphite glass, and Hyprland blurs the desktop behind it. Text is a warm paper-white, and the one accent is a soft lamplight gold. A light "paper" variant follows the desktop's light or dark setting. Text is set in IBM Plex Sans with Lilex for monospace, the faces Monodrive ships on Linux, both bundled. Switch looks from the palette (Ctrl+K → "Theme"):
+Lumen's default look is **Eclipse**. The window is near-black glass, and Hyprland blurs the desktop behind it. Text is a cool moonlit white, and the accent is the ember from the logo's lower rim. The seek bar is drawn in the logo's prism: it starts blue at the beginning of a file, passes through lavender and pink, and ends in ember, so playback uncovers it as it goes. A light variant follows the desktop's light or dark setting. The older **Lumen** look (graphite glass with a lamplight gold) and **Omarchy** (follows the desktop theme) are still available. Text is set in IBM Plex Sans with Lilex for monospace, the faces Monodrive ships on Linux, both bundled. Switch looks from the palette (Ctrl+K → "Theme"):
 
 | Command | Key |
 |---|---|
-| Theme: Lumen / Theme: follow Omarchy | — |
+| Theme: Eclipse / Theme: Lumen / Theme: follow Omarchy | — |
 | Theme: cycle dark, light, auto | Ctrl+Shift+D |
 | Glass window on/off | Ctrl+Shift+G |
 
-The rest follows [docs/design.md](docs/design.md): one ink color at fixed alphas, hairline borders, dense rows, and the accent only for focus and progress, after Monodrive's visual language. Icons are [Lucide](https://lucide.dev) (ISC, see `src/icons/LICENSE-lucide.txt`); fonts are IBM Plex Sans and Lilex (SIL OFL, see `src/fonts/`).
+The rest follows [docs/design.md](docs/design.md): one ink color at fixed alphas, hairline borders, dense rows, and the accent only for focus and progress, after Monodrive's visual language. Icons are [Lucide](https://lucide.dev) (ISC, see `src/icons/LICENSE-lucide.txt`); fonts are IBM Plex Sans and Lilex (SIL OFL, see `src/fonts/`). The logo, a play mark eclipsing a prism-lit ring, is in `share/logo/lumen-logo.svg`, with PNG sizes from 16 to 512 px in `share/icons/`.
 
 ## License
 

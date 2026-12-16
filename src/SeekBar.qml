@@ -1,7 +1,7 @@
 import QtQuick
 
 // The seek bar (design.md §4.3): a 16px hit area around a 3px track that
-// grows to 5px on hover. Played in accent, the demuxer cache ahead in
+// grows to 5px on hover. Played in the prism (accent outside Eclipse), the demuxer cache ahead in
 // seekBuffered, chapters cut in as 2px gaps, the A-B loop tinted. Click
 // jumps exactly, a drag scrubs on keyframes (at most every 50 ms) and lands
 // exactly on release, the wheel steps 5 s. Seek bars stay left to right.
@@ -96,12 +96,25 @@ Item {
                     radius: height / 2
                     color: ui.seekBuffered
                 }
-                Rectangle {
+                // Played: the prism spans the whole track and playback
+                // uncovers it, blue at the start to ember at the end.
+                Item {
                     x: -parent.segX
                     width: seek.playedX
                     height: parent.height
-                    radius: height / 2
-                    color: ui.accent
+                    clip: true
+                    Rectangle {
+                        width: track.width
+                        height: parent.height
+                        radius: height / 2
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0.0; color: ui.prism0 }
+                            GradientStop { position: 0.38; color: ui.prism1 }
+                            GradientStop { position: 0.7; color: ui.prism2 }
+                            GradientStop { position: 1.0; color: ui.prism3 }
+                        }
+                    }
                 }
             }
         }

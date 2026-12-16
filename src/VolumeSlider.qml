@@ -77,7 +77,7 @@ Row {
                 width: slider.valueX - slider.hundredX
                 height: parent.height
                 radius: 1.5
-                color: volume.silent ? ui.icon : ui.accent
+                color: volume.silent ? ui.icon : ui.prism3
             }
             Rectangle {
                 // The 100% mark while the scale reaches 200.

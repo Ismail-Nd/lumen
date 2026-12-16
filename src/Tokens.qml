@@ -1,8 +1,9 @@
 import QtQuick
 
-// Lumen's design tokens (docs/design.md §3). Two looks share one formula:
-// "lumen", Lumen's own graphite glass with warm ink and one lamplight
-// accent, and "omarchy", which follows the desktop theme live. Every view
+// Lumen's design tokens (docs/design.md §3). Three looks share one formula:
+// "eclipse" (the default), black glass lit at the rim like the logo, with
+// progress drawn in the logo's prism; "lumen", graphite glass with warm ink
+// and a lamplight gold; and "omarchy", which follows the desktop theme live. Every view
 // takes its colors, sizes and motion from here through the `ui` id that
 // Main.qml gives this object; nothing invents its own numbers.
 QtObject {
@@ -12,7 +13,7 @@ QtObject {
     function pref(key, fallback) {
         return typeof settings.value === "function" ? settings.value(key, fallback) : fallback
     }
-    property string look: pref("look", "lumen")
+    property string look: pref("look", "eclipse")
     // "auto" follows the desktop's light or dark; "dark" and "light" pin it.
     property string mode: pref("lumen.mode", "auto")
     // The window is translucent and Hyprland blurs the desktop behind it.
@@ -21,20 +22,35 @@ QtObject {
         target: settings
         ignoreUnknownSignals: true
         function onChanged(key) {
-            if (key === "look") tokens.look = tokens.pref("look", "lumen")
+            if (key === "look") tokens.look = tokens.pref("look", "eclipse")
             else if (key === "lumen.mode") tokens.mode = tokens.pref("lumen.mode", "auto")
             else if (key === "glass") tokens.glassWindow = tokens.pref("glass", true)
         }
     }
     readonly property bool omarchy: look === "omarchy"
+    readonly property bool eclipse: look !== "omarchy" && look !== "lumen"
     readonly property bool light: omarchy ? theme.light : (mode === "auto" ? theme.light : mode === "light")
 
     // ── The three base colors every other color is derived from ──────────
     // Lumen dark: graphite with a breath of indigo, warm paper-white ink and
     // a soft lamplight gold, the one color that ever stands out.
-    readonly property color base: omarchy ? theme.background : (light ? "#f5f3ee" : "#111217")
-    readonly property color fg: omarchy ? theme.foreground : (light ? "#1c1b19" : "#ebe8e2")
-    readonly property color accent: omarchy ? theme.accent : (light ? "#b5761c" : "#f2c46d")
+    // Eclipse: near-black with a cool cast, moonlit ink, and the ember of the
+    // logo's lower rim; its light half is a cool paper.
+    readonly property color base: omarchy ? theme.background
+        : eclipse ? (light ? "#f3f3f6" : "#07070a") : (light ? "#f5f3ee" : "#111217")
+    readonly property color fg: omarchy ? theme.foreground
+        : eclipse ? (light ? "#121217" : "#eceef4") : (light ? "#1c1b19" : "#ebe8e2")
+    readonly property color accent: omarchy ? theme.accent
+        : eclipse ? (light ? "#e0592a" : "#ff8a4a") : (light ? "#b5761c" : "#f2c46d")
+
+    // The prism the logo's rim is lit with, for progress and level fills:
+    // blue, lavender, pink, ember. Other looks fill in their accent alone.
+    readonly property color prism0: eclipse ? "#2f6bff" : accent
+    readonly property color prism1: eclipse ? "#8fb4ff" : accent
+    readonly property color prism2: eclipse ? "#f3b7f0" : accent
+    readonly property color prism3: eclipse ? "#ff8a4a" : accent
+    // A rim of light: the prism's soft glow under a filled track.
+    readonly property color prismGlow: eclipse ? Qt.rgba(1, 0.54, 0.29, light ? 0.0 : 0.35) : "transparent"
 
     // ink(a): the foreground at alpha a. Every grey is one of these.
     function ink(a) { return Qt.rgba(fg.r, fg.g, fg.b, a) }
@@ -53,7 +69,7 @@ QtObject {
     readonly property color bgVideo: "#000000"
     // How opaque the glass is: enough that muted text keeps its contrast
     // over a busy wallpaper, little enough that the blur reads as glass.
-    readonly property real glassAlpha: light ? 0.94 : 0.90
+    readonly property real glassAlpha: light ? 0.94 : (eclipse ? 0.92 : 0.90)
     // The window itself, behind everything but video.
     readonly property color shell: glassWindow ? alpha(base, glassAlpha) : base
     // The side panel: a touch lifted from the shell, still glass.
@@ -72,7 +88,7 @@ QtObject {
     readonly property color fillPressed: ink(0.18)
     readonly property color stripe: ink(0.03)
     readonly property color onAccent: omarchy ? theme.accentForeground : (luminance(accent) > 0.5 ? "#16130d" : "#ffffff")
-    readonly property color selection: omarchy ? named("selection", mix(base, accent, 0.25)) : alpha(accent, light ? 0.16 : 0.14)
+    readonly property color selection: omarchy ? named("selection", mix(base, accent, 0.25)) : (eclipse ? alpha(prism1, light ? 0.20 : 0.13) : alpha(accent, light ? 0.16 : 0.14))
     readonly property color seekBuffered: ink(0.28)
     readonly property color danger: named("red", light ? "#c4472f" : "#ec7a62")
     readonly property color success: named("green", light ? "#4d8a45" : "#93cf8c")
@@ -82,8 +98,9 @@ QtObject {
     readonly property color shadow: Qt.rgba(0, 0, 0, light ? 0.14 : 0.35)
 
     // Radius (§3.2)
-    // Omarchy's look rounds as its apps do; Lumen's own is softly rounded.
-    readonly property int radius: omarchy ? Math.min(theme.radius, 4) : 6
+    // Omarchy's look rounds as its apps do; the others are softly rounded,
+    // Eclipse a little more, like the squircle of its logo.
+    readonly property int radius: omarchy ? Math.min(theme.radius, 4) : (eclipse ? 8 : 6)
     readonly property int radiusThumb: omarchy ? Math.min(theme.radius, 2) : 4
 
     // Spacing (§3.3)
