@@ -20,17 +20,24 @@ QImage IconProvider::requestImage(const QString &id, QSize *size, const QSize &r
     QFile file(":/icons/" + name + ".svg");
     if (!file.open(QIODevice::ReadOnly))
         return {};
+    // QML writes translucent colors as #AARRGGBB, which SVG reads as
+    // nothing; draw opaque and apply the alpha to the finished image.
+    const QColor ink(color);
+    const qreal opacity = ink.isValid() ? ink.alphaF() : 1.0;
     QByteArray svg = file.readAll();
-    svg.replace("currentColor", color.toUtf8());
+    svg.replace("currentColor", (ink.isValid() ? ink.name(QColor::HexRgb) : color).toUtf8());
     svg.replace("stroke-width=\"2\"", "stroke-width=\"" + stroke.toUtf8() + "\"");
-    if (!fill.isEmpty())
-        svg.replace("fill=\"none\"", "fill=\"" + fill.toUtf8() + "\"");
+    if (!fill.isEmpty()) {
+        const QColor fillColor(fill);
+        svg.replace("fill=\"none\"", "fill=\"" + (fillColor.isValid() ? fillColor.name(QColor::HexRgb) : fill).toUtf8() + "\"");
+    }
 
     QImage image(out, QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
     QSvgRenderer renderer(svg);
     QPainter painter(&image);
     painter.setRenderHint(QPainter::Antialiasing);
+    painter.setOpacity(opacity);
     renderer.render(&painter);
     return image;
 }
