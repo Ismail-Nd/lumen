@@ -212,8 +212,8 @@ FocusScope {
             anchors.leftMargin: ui.s4
             anchors.verticalCenter: parent.verticalCenter
             spacing: ui.s2
-            PanelIconButton { icon: "plus"; tip: qsTr("Add files"); onClicked: actions.run("open-file") }
-            PanelIconButton { icon: "folder-open"; tip: qsTr("Add folder"); onClicked: actions.run("open-folder") }
+            PanelIconButton { icon: "plus"; tip: qsTr("Add files"); onClicked: actions.run("add-files") }
+            PanelIconButton { icon: "folder-open"; tip: qsTr("Add folder"); onClicked: actions.run("add-folder") }
             PanelIconButton {
                 icon: "shuffle"
                 active: !!playlist.shuffle

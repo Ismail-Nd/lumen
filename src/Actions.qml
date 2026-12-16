@@ -9,6 +9,8 @@ Item {
     property real smallSeek: Number(preference("seek.small", 5))
     property real largeSeek: Number(preference("seek.large", 30))
     readonly property var list: makeList()
+    // Set by the playlist's Add buttons so the next picked files append.
+    property bool appendPicked: false
     readonly property bool typing: win.activeFocusItem instanceof TextInput
                                    || win.activeFocusItem instanceof TextEdit
     readonly property bool blocked: typing || win.overlayOpen || urlDialog.visible || videoMenu.visible
@@ -46,12 +48,17 @@ Item {
     Connections {
         target: picker
         ignoreUnknownSignals: true
-        function onFailed(message) { win.showOsd("circle-alert", message) }
+        function onFailed(message) {
+            registry.appendPicked = false
+            win.showOsd("circle-alert", message)
+        }
         function onPicked(purpose, urls) {
             if (!urls.length)
                 return
             if (purpose === "files" || purpose === "folder") {
-                win.openFiles(urls, false)
+                // The playlist's Add buttons append; Open replaces.
+                win.openFiles(urls, registry.appendPicked && player.hasMedia)
+                registry.appendPicked = false
             } else if (purpose === "subtitle") {
                 player.addSubtitle(urls[0])
                 player.set("sub-visibility", true)
@@ -104,6 +111,14 @@ Item {
             if (typeof picker.openFiles === "function") picker.openFiles()
         })
         add("open-folder", qsTr("Open folder…"), files, "folder-open", "Ctrl+F Ctrl+Shift+O", () => {
+            if (typeof picker.openFolder === "function") picker.openFolder()
+        })
+        add("add-files", qsTr("Add files to playlist…"), files, "plus", "", () => {
+            registry.appendPicked = true
+            if (typeof picker.openFiles === "function") picker.openFiles()
+        })
+        add("add-folder", qsTr("Add folder to playlist…"), files, "folder-open", "", () => {
+            registry.appendPicked = true
             if (typeof picker.openFolder === "function") picker.openFolder()
         })
         add("open-url", qsTr("Open URL…"), files, "link", "Ctrl+U", () => urlDialog.open())

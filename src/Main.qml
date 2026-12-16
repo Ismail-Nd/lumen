@@ -35,7 +35,7 @@ ApplicationWindow {
     property bool chromeVisible: true
     // Anything that must keep the chrome up (a menu, a drag) bumps this.
     property int chromeHolds: 0
-    readonly property bool overlayOpen: palette.visible || shortcuts.visible
+    readonly property bool overlayOpen: commandPalette.visible || shortcuts.visible
     property bool compact: width < 640
 
     function openFiles(urls, append) {
@@ -56,7 +56,7 @@ ApplicationWindow {
     function showOsd(icon, text, value) { osd.show(icon, text, value === undefined ? -1 : value) }
     function togglePanel(name) { win.panel = win.panel === name ? "" : name }
     function openPanel(name) { win.panel = name }
-    function openPalette(prefix) { palette.openWith(prefix === undefined ? "" : prefix) }
+    function openPalette(prefix) { commandPalette.openWith(prefix === undefined ? "" : prefix) }
     function showShortcuts() { shortcuts.open() }
     function poke() {
         chromeVisible = true
@@ -189,7 +189,7 @@ ApplicationWindow {
             anchors.bottom: parent.bottom
             anchors.right: parent.right
             width: ui.sidePanel
-            visible: win.panel !== ""
+            visible: win.panel !== "" || onScreen
         }
 
         DropArea {
@@ -206,7 +206,7 @@ ApplicationWindow {
     }
 
     VideoMenu { id: videoMenu }
-    CommandPalette { id: palette }
+    CommandPalette { id: commandPalette }
     ShortcutsOverlay { id: shortcuts }
 
     Component.onCompleted: {

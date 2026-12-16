@@ -21,7 +21,11 @@ FocusScope {
             event.accepted = true
     }
     Keys.onEscapePressed: win.panel = ""
+    // Still partly on screen while the close spring runs, so Main.qml keeps
+    // the panel visible until it has slid away.
+    readonly property bool onScreen: Math.abs(slide.x) < panelHost.width - 0.5
     transform: Translate {
+        id: slide
         x: win.panel ? 0 : (win.rightToLeft ? -1 : 1) * panelHost.width
         Behavior on x {
             enabled: !panelHost.reduced
