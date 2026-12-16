@@ -1,0 +1,212 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Controls.Material
+import Lumen
+
+// The window: layers, auto-hide, drag and drop, and the shared window API
+// every component calls (openFiles, showOsd, togglePanel, …). Components own
+// their own looks; this file owns only where they sit.
+ApplicationWindow {
+    id: win
+    width: 1120
+    height: 680
+    minimumWidth: 480
+    minimumHeight: 320
+    visible: true
+    title: player.hasMedia && player.title !== "" ? player.title + " — Lumen" : "Lumen"
+    color: player.hasMedia ? ui.bgVideo : ui.bg
+    font.family: ui.font
+    font.pixelSize: ui.body
+
+    Material.theme: theme.light ? Material.Light : Material.Dark
+    Material.accent: theme.accent
+    Material.background: theme.background
+    Material.foreground: theme.foreground
+
+    readonly property bool rightToLeft: Qt.application.layoutDirection === Qt.RightToLeft
+    property Tokens ui: Tokens {}
+
+    // ── Window state shared with every component ─────────────────────────
+    readonly property bool fullscreen: visibility === Window.FullScreen
+    // The open side panel tab ("playlist", "tracks", "video", "audio",
+    // "subtitles", "equalizer", "info") or "" when closed.
+    property string panel: ""
+    // Chrome (top bar, control bar, cursor) shown; hides after idle playback.
+    property bool chromeVisible: true
+    // Anything that must keep the chrome up (a menu, a drag) bumps this.
+    property int chromeHolds: 0
+    readonly property bool overlayOpen: palette.visible || shortcuts.visible
+    property bool compact: width < 640
+
+    function openFiles(urls, append) {
+        const list = []
+        for (let i = 0; i < urls.length; ++i)
+            list.push(urls[i].toString())
+        if (list.length === 0)
+            return
+        if (typeof playlist.addUrls === "function") {
+            const first = playlist.addUrls(list, !append)
+            if (!append && typeof playlist.playIndex === "function")
+                playlist.playIndex(first)
+        } else if (!append) {
+            player.open(list[0])
+        }
+    }
+    function toggleFullscreen() { win.visibility = win.fullscreen ? Window.Windowed : Window.FullScreen }
+    function showOsd(icon, text, value) { osd.show(icon, text, value === undefined ? -1 : value) }
+    function togglePanel(name) { win.panel = win.panel === name ? "" : name }
+    function openPanel(name) { win.panel = name }
+    function openPalette(prefix) { palette.openWith(prefix === undefined ? "" : prefix) }
+    function showShortcuts() { shortcuts.open() }
+    function poke() {
+        chromeVisible = true
+        hideTimer.restart()
+    }
+
+    // ── Auto-hide (design.md §5) ──────────────────────────────────────────
+    Timer {
+        id: hideTimer
+        interval: 1500
+        onTriggered: {
+            if (player.hasMedia && !player.paused && win.chromeHolds === 0 && !win.overlayOpen
+                    && !controlBar.hovered && !topBar.hovered)
+                win.chromeVisible = false
+        }
+    }
+    Connections {
+        target: player
+        function onPausedChanged() { if (player.paused) win.chromeVisible = true; else hideTimer.restart() }
+        function onHasMediaChanged() { win.chromeVisible = true; hideTimer.restart() }
+        function onMessage(text) { win.showOsd("info", text) }
+        function onErrorChanged() { if (player.error !== "") win.showOsd("circle-alert", player.error) }
+    }
+
+    Actions { id: actions }
+
+    Item {
+        id: root
+        anchors.fill: parent
+        LayoutMirroring.enabled: win.rightToLeft
+        LayoutMirroring.childrenInherit: true
+
+        // ── Video area: shrinks for a docked side panel when windowed ─────
+        Item {
+            id: stage
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            width: parent.width - (sidePanel.docked ? sidePanel.width : 0)
+
+            Rectangle {
+                anchors.fill: parent
+                color: ui.bgVideo
+                visible: player.hasMedia
+            }
+
+            // Created with the first file and kept: creating it starts the
+            // GPU path, which must never delay the window opening.
+            Loader {
+                id: videoLoader
+                anchors.fill: parent
+                active: player.active
+                sourceComponent: MpvVideo { player: player }
+            }
+
+            IdleView {
+                id: idleView
+                anchors.fill: parent
+                visible: !player.hasMedia
+            }
+
+            // Pointer activity shows the chrome; clicks and wheel act on
+            // the video like a classic player.
+            MouseArea {
+                id: videoMouse
+                anchors.fill: parent
+                enabled: player.hasMedia
+                hoverEnabled: true
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                cursorShape: win.chromeVisible || !player.hasMedia ? Qt.ArrowCursor : Qt.BlankCursor
+                onPositionChanged: win.poke()
+                onClicked: mouse => {
+                    if (mouse.button === Qt.RightButton)
+                        videoMenu.popupAt(mouse.x, mouse.y)
+                    else if (mouse.button === Qt.MiddleButton)
+                        player.muted = !player.muted
+                    else
+                        clickTimer.restart()
+                }
+                onDoubleClicked: mouse => {
+                    if (mouse.button === Qt.LeftButton) {
+                        clickTimer.stop()
+                        win.toggleFullscreen()
+                    }
+                }
+                onWheel: wheel => actions.run(wheel.angleDelta.y > 0 ? "volume-up" : "volume-down")
+                // A single click pauses, but only once it is clearly not the
+                // first half of a double-click.
+                Timer {
+                    id: clickTimer
+                    interval: 220
+                    onTriggered: player.togglePause()
+                }
+            }
+
+            TopBar {
+                id: topBar
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                shown: !player.hasMedia || win.chromeVisible
+            }
+
+            ControlBar {
+                id: controlBar
+                visible: player.hasMedia
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: win.compact ? ui.s4 : ui.s6
+                width: Math.min(parent.width - (win.compact ? ui.s6 : ui.s8), 920)
+                shown: win.chromeVisible
+            }
+
+            Osd {
+                id: osd
+                anchors.left: parent.left
+                anchors.leftMargin: ui.s6
+                y: topBar.shown ? ui.barHeight + ui.s6 : ui.s6
+            }
+        }
+
+        SidePanel {
+            id: sidePanel
+            readonly property bool docked: win.panel !== "" && !win.fullscreen
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.right: parent.right
+            width: ui.sidePanel
+            visible: win.panel !== ""
+        }
+
+        DropArea {
+            anchors.fill: parent
+            keys: ["text/uri-list"]
+            onEntered: drag => idleView.dragActive = true
+            onExited: idleView.dragActive = false
+            onDropped: drop => {
+                idleView.dragActive = false
+                if (drop.hasUrls)
+                    win.openFiles(drop.urls, false)
+            }
+        }
+    }
+
+    VideoMenu { id: videoMenu }
+    CommandPalette { id: palette }
+    ShortcutsOverlay { id: shortcuts }
+
+    Component.onCompleted: {
+        if (startFiles.length > 0)
+            win.openFiles(startFiles, false)
+    }
+}

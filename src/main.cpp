@@ -1,0 +1,123 @@
+// lumen — a fast, keyboard-first media player for Omarchy, built on libmpv.
+
+#include <QGuiApplication>
+#include <QIcon>
+#include <QKeySequence>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickStyle>
+#include <QQuickWindow>
+#include <QTimer>
+#include <QDir>
+#include <QUrl>
+
+#include <QFontDatabase>
+#include <QQmlEngine>
+#include <QSGRendererInterface>
+#include <QStandardPaths>
+
+#include "filepicker.h"
+#include "history.h"
+#include "iconprovider.h"
+#include "mediainfo.h"
+#include "mpvvideo.h"
+#include "player.h"
+#include "playlist.h"
+#include "settings.h"
+#include "thumbnailer.h"
+#include "theme.h"
+#include "translator.h"
+
+int main(int argc, char *argv[]) {
+    // mpv renders through OpenGL, so the scene graph must use it too; it has
+    // to be chosen before the first window exists.
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
+    QGuiApplication app(argc, argv);
+    app.setApplicationName("lumen");
+    app.setApplicationVersion("0.1.0");
+
+    // Matches the window to lumen.desktop, so the compositor (Wayland app_id)
+    // and the launcher pick up the installed icon. The compiled-in copy covers
+    // a run from build/, and needs qt6-svg's icon engine.
+    app.setDesktopFileName("lumen");
+    app.setWindowIcon(QIcon::fromTheme("lumen", QIcon(":/lumen.svg")));
+
+    QQuickStyle::setStyle("Material");
+
+    // Installed before anything is translated, and every qsTr() binding is
+    // re-evaluated when the Omarchy language changes.
+    Translator translator;
+    app.installTranslator(&translator);
+
+    Theme theme;
+    Player player;
+    Playlist playlist;
+    History history;
+    Settings settings;
+    Thumbnailer thumbnails;
+    MediaInfo mediaInfo;
+    FilePicker picker;
+
+    // Lumen is set in the desktop's monospace, as Monodrive is on Omarchy.
+    const QString mono = QFontDatabase::systemFont(QFontDatabase::FixedFont).family();
+    QFont font(mono);
+    font.setPixelSize(13);
+    app.setFont(font);
+
+    qmlRegisterType<MpvVideo>("Lumen", 1, 0, "MpvVideo");
+    qmlRegisterUncreatableType<Player>("Lumen", 1, 0, "Player", "Player is provided by the app");
+
+    QQmlApplicationEngine engine;
+    QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
+    engine.rootContext()->setContextProperty("translator", &translator);
+    engine.rootContext()->setContextProperty("theme", &theme);
+    engine.addImageProvider("icon", new IconProvider);
+    engine.rootContext()->setContextProperty("monoFamily", mono);
+    engine.rootContext()->setContextProperty("player", &player);
+    engine.rootContext()->setContextProperty("playlist", &playlist);
+    engine.rootContext()->setContextProperty("history", &history);
+    engine.rootContext()->setContextProperty("settings", &settings);
+    engine.rootContext()->setContextProperty("thumbnails", &thumbnails);
+    engine.rootContext()->setContextProperty("mediaInfo", &mediaInfo);
+    engine.rootContext()->setContextProperty("picker", &picker);
+    // Files given on the command line, as absolute URLs, for Main.qml to play.
+    QStringList startFiles;
+    for (const QString &arg : app.arguments().mid(1))
+        if (!arg.startsWith('-'))
+            startFiles << (QUrl(arg).scheme().size() > 1 ? arg : QUrl::fromUserInput(arg, QDir::currentPath(), QUrl::AssumeLocalFile).toString());
+    engine.rootContext()->setContextProperty("startFiles", startFiles);
+    engine.load(QUrl("qrc:/Main.qml"));
+    if (engine.rootObjects().isEmpty())
+        return 1;
+
+    // `omarchy agent look app` runs the app offscreen with these set, to see
+    // the window without a display: size it to OMARCHY_LOOK_SIZE when given,
+    // press the keys in OMARCHY_LOOK_KEYS through the window's Shortcuts,
+    // save it once it has settled, and quit.
+    if (const QString shot = qEnvironmentVariable("OMARCHY_LOOK_SCREENSHOT"); !shot.isEmpty()) {
+        const QStringList size = qEnvironmentVariable("OMARCHY_LOOK_SIZE").split('x');
+        if (auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst()); window && size.size() == 2)
+            window->resize(size[0].toInt(), size[1].toInt());
+        const QStringList keys = qEnvironmentVariable("OMARCHY_LOOK_KEYS").split(' ', Qt::SkipEmptyParts);
+        for (int i = 0; i < keys.size(); ++i) {
+            QTimer::singleShot(800 + i * 300, &app, [&engine, key = QKeySequence(keys[i])] {
+                for (QObject *shortcut : engine.rootObjects().constFirst()->findChildren<QObject *>()) {
+                    if (qstrcmp(shortcut->metaObject()->className(), "QQuickShortcut") == 0
+                        && shortcut->property("enabled").toBool()
+                        && QKeySequence(shortcut->property("sequence").toString()) == key) {
+                        QMetaObject::invokeMethod(shortcut, "activated");
+                        break;
+                    }
+                }
+            });
+        }
+        const int delay = qEnvironmentVariableIsSet("OMARCHY_LOOK_DELAY_MS") ? qEnvironmentVariableIntValue("OMARCHY_LOOK_DELAY_MS") : 1500;
+        QTimer::singleShot(800 + keys.size() * 300 + delay, &app, [&engine, shot] {
+            if (auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst()))
+                window->grabWindow().save(shot);
+            QCoreApplication::quit();
+        });
+    }
+
+    return app.exec();
+}

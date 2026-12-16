@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Lumen
+Comment=One line on what it does
+Exec=lumen %f
+Icon=lumen
+Terminal=false
+Categories=Utility;
+StartupWMClass=lumen
