@@ -9,6 +9,8 @@
 #include <QQuickWindow>
 #include <QTimer>
 #include <QDir>
+#include <QElapsedTimer>
+#include <cstdio>
 #include <QUrl>
 
 #include <QFontDatabase>
@@ -30,6 +32,8 @@
 #include "translator.h"
 
 int main(int argc, char *argv[]) {
+    QElapsedTimer startup;
+    startup.start();
     // mpv renders through OpenGL, so the scene graph must use it too; it has
     // to be chosen before the first window exists.
     QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
@@ -112,9 +116,22 @@ int main(int argc, char *argv[]) {
         if (!arg.startsWith('-'))
             startFiles << (QUrl(arg).scheme().size() > 1 ? arg : QUrl::fromUserInput(arg, QDir::currentPath(), QUrl::AssumeLocalFile).toString());
     engine.rootContext()->setContextProperty("startFiles", startFiles);
+    if (qEnvironmentVariableIsSet("LUMEN_STARTUP"))
+        std::fprintf(stderr, "lumen: ready to load QML at %lld ms\n", static_cast<long long>(startup.elapsed()));
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;
+
+    // LUMEN_STARTUP=1 prints how long the window took to load and to show
+    // its first frame, then quits: a quick check that startup stays fast.
+    if (qEnvironmentVariableIsSet("LUMEN_STARTUP")) {
+        std::fprintf(stderr, "lumen: QML loaded in %lld ms\n", static_cast<long long>(startup.elapsed()));
+        if (auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst()))
+            QObject::connect(window, &QQuickWindow::frameSwapped, &app, [&startup] {
+                std::fprintf(stderr, "lumen: first frame at %lld ms\n", static_cast<long long>(startup.elapsed()));
+                QCoreApplication::quit();
+            }, Qt::SingleShotConnection);
+    }
 
     // `omarchy agent look app` runs the app offscreen with these set, to see
     // the window without a display: size it to OMARCHY_LOOK_SIZE when given,

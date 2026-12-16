@@ -146,7 +146,6 @@ ApplicationWindow {
                 id: idleView
                 anchors.fill: parent
                 visible: !player.hasMedia
-                Behavior on opacity { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } }
             }
 
             // Pointer activity shows the chrome; clicks and wheel act on
@@ -251,24 +250,6 @@ ApplicationWindow {
         }
     }
 
-    LogoIntro {
-        id: logoIntro
-        target: topBar.logo
-        above: idleView.dropZone
-        onFlying: idleView.opacity = 1
-        onLanded: topBar.introHidden = false
-    }
-    // The opening plays once, on a bare launch; opening a file cuts it short.
-    Timer {
-        id: introDelay
-        interval: 60
-        onTriggered: logoIntro.play()
-    }
-    Connections {
-        target: player
-        function onHasMediaChanged() { if (player.hasMedia) logoIntro.skip() }
-    }
-
     VideoMenu { id: videoMenu }
     CommandPalette { id: commandPalette }
     ShortcutsOverlay { id: shortcuts }
@@ -276,10 +257,5 @@ ApplicationWindow {
     Component.onCompleted: {
         if (startFiles.length > 0)
             win.openFiles(startFiles, false)
-        else if (typeof settings.value !== "function" || settings.value("intro", true) !== false) {
-            topBar.introHidden = true
-            idleView.opacity = 0
-            introDelay.start()
-        }
     }
 }

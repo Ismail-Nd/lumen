@@ -8,7 +8,6 @@ import QtQuick.Shapes
 Item {
     id: idle
     property bool dragActive: false
-    readonly property Item dropZone: drop
 
     readonly property var recent: typeof history !== "undefined" && history.recent !== undefined ? history.recent : []
     readonly property string home: StandardPaths.writableLocation(StandardPaths.HomeLocation).toString().replace(/^file:\/\//, "")
