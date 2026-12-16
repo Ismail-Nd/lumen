@@ -277,7 +277,9 @@ Item {
         panel("equalizer", qsTr("Equalizer"), "sliders-vertical", "Ctrl+Shift+E")
         panel("info", qsTr("Media info"), "info", "Ctrl+I Alt+J")
         add("palette", qsTr("Command palette"), panels, "command", "Ctrl+K Ctrl+P", () => win.openPalette(""))
-        add("shortcuts", qsTr("Keyboard shortcuts"), panels, "keyboard", "? Shift+? Shift+/ F1", () => win.showShortcuts())
+        // No "Shift+/": on xkb, Shift+/ matches both "Shift+/" and "?", and two
+        // Shortcuts matching one key press are ambiguous, so neither fired.
+        add("shortcuts", qsTr("Keyboard shortcuts"), panels, "keyboard", "? Shift+? F1", () => win.showShortcuts())
         add("menu", qsTr("Video menu"), panels, "ellipsis", "Menu Shift+F10",
             () => videoMenu.popupAt(win.width / 2, win.height / 2))
         add("quit", qsTr("Quit"), windowGroup, "power", "Q Ctrl+Q", () => Qt.quit())

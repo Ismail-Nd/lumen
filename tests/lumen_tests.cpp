@@ -4,6 +4,7 @@
 #include <QJsonObject>
 #include <QLocalServer>
 #include <QLocalSocket>
+#include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickItem>
@@ -362,6 +363,26 @@ private slots:
             }
         }
         QVERIFY2(problems.isEmpty(), qPrintable(problems.join('\n')));
+    }
+
+    void playerReportsTheEndOnce() {
+        // keep-open pauses on the last frame instead of ending the file; the
+        // playlist advances on endReached, so it must come exactly once.
+        QTemporaryDir dir;
+        const QString clip = dir.filePath("tone.wav");
+        QProcess ffmpeg;
+        ffmpeg.start("ffmpeg", {"-v", "quiet", "-f", "lavfi", "-i", "sine=duration=0.5", clip});
+        if (!ffmpeg.waitForFinished(10000) || !QFile::exists(clip))
+            QSKIP("ffmpeg is needed to make a clip");
+        Player player;
+        player.set("ao", "null");
+        player.renderContextReady();
+        QSignalSpy ended(&player, &Player::endReached);
+        player.open(clip);
+        QTRY_COMPARE_WITH_TIMEOUT(ended.count(), 1, 5000);
+        QTRY_VERIFY(player.paused());
+        QTest::qWait(300);
+        QCOMPARE(ended.count(), 1);
     }
 
     void windowLoadsWithoutWarnings() {

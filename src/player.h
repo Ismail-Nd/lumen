@@ -187,6 +187,7 @@ private:
     bool m_buffering = false;
     double m_cacheAhead = 0;
     bool m_seeking = false;
+    bool m_eof = false;
     QString m_hwdec;
     QString m_error;
 };

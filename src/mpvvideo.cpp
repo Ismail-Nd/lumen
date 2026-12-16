@@ -57,7 +57,7 @@ public:
             return;
         QOpenGLFramebufferObject *fbo = framebufferObject();
         mpv_opengl_fbo target{int(fbo->handle()), fbo->width(), fbo->height(), 0};
-        // The FBO is flipped relative to what mpv draws by default.
+        // An FBO, unlike the default framebuffer, needs no flip.
         int flip = 0;
         mpv_render_param params[] = {
             {MPV_RENDER_PARAM_OPENGL_FBO, &target},
@@ -77,9 +77,10 @@ private:
 
 } // namespace
 
-MpvVideo::MpvVideo(QQuickItem *parent) : QQuickFramebufferObject(parent) {
-    setMirrorVertically(true);
-}
+// No vertical mirror: with FLIP_Y off mpv draws GL-style (origin at the
+// bottom left), which is what Qt samples the FBO's texture as. Mirroring it
+// turned the picture upside down.
+MpvVideo::MpvVideo(QQuickItem *parent) : QQuickFramebufferObject(parent) {}
 
 void MpvVideo::setPlayer(Player *player) {
     if (m_player == player)

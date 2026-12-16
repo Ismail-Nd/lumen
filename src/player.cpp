@@ -51,7 +51,7 @@ QByteArray toMpvString(const QVariant &value) {
 const char *const kCore[] = {
     "pause", "time-pos", "duration", "volume", "mute", "speed", "media-title", "path",
     "track-list", "chapter-list", "chapter", "ab-loop-a", "ab-loop-b", "video-params",
-    "paused-for-cache", "demuxer-cache-duration", "seeking", "hwdec-current",
+    "paused-for-cache", "demuxer-cache-duration", "seeking", "hwdec-current", "eof-reached",
 };
 constexpr int kCoreCount = int(sizeof(kCore) / sizeof(kCore[0]));
 constexpr quint64 kGenericBase = 1000;
@@ -112,10 +112,6 @@ bool Player::ensure() {
     opt("sub-font-size", "46");
     opt("sub-border-size", "2.5");
     opt("osd-level", "0");
-    // The software fallback converts frames with zimg by default, which
-    // intermittently came out upside down while the thumbnailer decoded in
-    // the same process; swscale has no such shared state.
-    opt("sws-allow-zimg", "no");
 
     if (mpv_initialize(m_mpv) < 0) {
         mpv_terminate_destroy(m_mpv);
@@ -488,10 +484,17 @@ void Player::handleProperty(const mpv_event_property *property) {
     } else if (name == "hwdec-current") {
         m_hwdec = value.toString();
         emit hwdecChanged();
+    } else if (name == "eof-reached") {
+        // keep-open pauses on the last frame instead of ending the file, so
+        // the end shows up here rather than as END_FILE. mpv flips this to
+        // true once per arrival at the end, and back when a seek or a new
+        // file leaves it, so it fires exactly once and never for a manual
+        // pause near the end (which the old position test did).
+        const bool eof = value.toBool();
+        if (eof != m_eof) {
+            m_eof = eof;
+            if (eof && m_hasMedia)
+                emit endReached();
+        }
     }
-
-    // keep-open pauses on the last frame instead of ending the file, so
-    // reaching the end is seen as eof-reached rather than END_FILE.
-    if (name == "pause" && m_paused && m_hasMedia && m_duration > 0 && m_position >= m_duration - 0.25)
-        emit endReached();
 }
