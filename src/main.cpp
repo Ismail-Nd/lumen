@@ -58,6 +58,11 @@ int main(int argc, char *argv[]) {
     MediaInfo mediaInfo;
     FilePicker picker;
 
+    playlist.setPlayer(&player);
+    playlist.setHistory(&history);
+    history.attach(&player);
+    settings.apply(&player);
+
     // Lumen is set in the desktop's monospace, as Monodrive is on Omarchy.
     const QString mono = QFontDatabase::systemFont(QFontDatabase::FixedFont).family();
     QFont font(mono);
@@ -65,6 +70,7 @@ int main(int argc, char *argv[]) {
     app.setFont(font);
 
     qmlRegisterType<MpvVideo>("Lumen", 1, 0, "MpvVideo");
+    qmlRegisterType<MpvSoftwareVideo>("Lumen", 1, 0, "MpvSoftwareVideo");
     qmlRegisterUncreatableType<Player>("Lumen", 1, 0, "Player", "Player is provided by the app");
 
     QQmlApplicationEngine engine;

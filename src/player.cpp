@@ -3,6 +3,8 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QMetaObject>
+#include <QThread>
+#include <QTimer>
 #include <clocale>
 #include <mpv/client.h>
 
@@ -86,7 +88,10 @@ bool Player::ensure() {
     opt("osc", "no");
     opt("input-default-bindings", "no");
     opt("input-vo-keyboard", "no");
-    opt("terminal", "no");
+    // LUMEN_DEBUG=1 prints mpv's own log, for diagnosing a file or a GPU.
+    opt("terminal", qEnvironmentVariableIsSet("LUMEN_DEBUG") ? "yes" : "no");
+    if (qEnvironmentVariableIsSet("LUMEN_DEBUG"))
+        opt("msg-level", "all=v");
     opt("audio-client-name", "lumen");
     opt("title", "Lumen");
     opt("ytdl", "yes");
@@ -145,6 +150,36 @@ void Player::open(const QString &location, double start) {
     if (url.isLocalFile())
         target = url.toLocalFile();
     setError({});
+    if (!m_renderReady) {
+        // The video surface is being created right now; it reports in within
+        // a frame or two. Without one (no window), load anyway after a moment.
+        const bool first = m_pendingTarget.isEmpty();
+        m_pendingTarget = target;
+        m_pendingStart = start;
+        if (first)
+            QTimer::singleShot(2000, this, [this] {
+                if (!m_pendingTarget.isEmpty())
+                    renderContextReady();
+            });
+        return;
+    }
+    loadNow(target, start);
+}
+
+void Player::renderContextReady() {
+    if (QThread::currentThread() != thread()) {
+        QMetaObject::invokeMethod(this, &Player::renderContextReady, Qt::QueuedConnection);
+        return;
+    }
+    m_renderReady = true;
+    if (m_pendingTarget.isEmpty())
+        return;
+    const QString target = m_pendingTarget;
+    m_pendingTarget.clear();
+    loadNow(target, m_pendingStart);
+}
+
+void Player::loadNow(const QString &target, double start) {
     const QByteArray file = target.toUtf8();
     const QByteArray options = start > 0 ? "start=" + QByteArray::number(start, 'f', 3) : QByteArray();
     const char *args[] = {"loadfile", file.constData(), "replace", "-1", options.constData(), nullptr};

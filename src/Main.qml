@@ -109,7 +109,11 @@ ApplicationWindow {
                 id: videoLoader
                 anchors.fill: parent
                 active: player.active
-                sourceComponent: MpvVideo { player: player }
+                // OpenGL is the fast path; the software renderer only covers
+                // a scene graph that has no GL (offscreen, broken drivers).
+                sourceComponent: GraphicsInfo.api === GraphicsInfo.Software ? softwareVideo : glVideo
+                Component { id: glVideo; MpvVideo { engine: player } }
+                Component { id: softwareVideo; MpvSoftwareVideo { engine: player } }
             }
 
             IdleView {

@@ -1,9 +1,14 @@
 [Desktop Entry]
 Type=Application
 Name=Lumen
-Comment=One line on what it does
-Exec=lumen %f
+GenericName=Media Player
+GenericName[da]=Medieafspiller
+Comment=Play video and music, fast
+Comment[da]=Afspil video og musik, hurtigt
+Exec=lumen %U
 Icon=lumen
 Terminal=false
-Categories=Utility;
+Categories=AudioVideo;Video;Audio;Player;
+Keywords=video;movie;music;player;mpv;subtitles;playlist;
 StartupWMClass=lumen
+MimeType=video/mp4;video/x-matroska;video/webm;video/x-msvideo;video/quicktime;video/x-ms-wmv;video/x-flv;video/mpeg;video/mp2t;video/3gpp;video/ogg;video/x-m4v;video/vnd.avi;audio/mpeg;audio/flac;audio/x-flac;audio/ogg;audio/opus;audio/x-wav;audio/wav;audio/mp4;audio/aac;audio/x-m4a;audio/x-ms-wma;audio/x-ape;audio/x-matroska;audio/x-mpegurl;audio/mpegurl;application/vnd.apple.mpegurl;audio/x-scpls;

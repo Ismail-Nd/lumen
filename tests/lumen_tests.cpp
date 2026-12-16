@@ -378,6 +378,7 @@ private slots:
         MediaInfo mediaInfo;
         FilePicker picker;
         qmlRegisterType<MpvVideo>("Lumen", 1, 0, "MpvVideo");
+    qmlRegisterType<MpvSoftwareVideo>("Lumen", 1, 0, "MpvSoftwareVideo");
         qmlRegisterUncreatableType<Player>("Lumen", 1, 0, "Player", "Player is provided by the app");
 
         QQmlApplicationEngine engine;

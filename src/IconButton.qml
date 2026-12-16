@@ -4,7 +4,9 @@ import QtQuick.Controls
 // The 28px chrome button (design.md §3.5, §5 hover states): `icon` ink at
 // rest, full ink with a fillRest plate on hover, fillPressed when pressed.
 // `active` marks a toggle that is on with a 2px accent dot under the icon.
-AbstractButton {
+// Built on Control rather than AbstractButton, whose own `icon` property is
+// final and can't take the Lucide name.
+Control {
     id: control
     property string icon
     property string tip
@@ -12,6 +14,9 @@ AbstractButton {
     property int iconSize: ui.iconSize
     property color tint: (control.hovered || control.active) ? ui.text : ui.icon
     property bool filled: false
+    readonly property bool down: tap.pressed
+    signal clicked()
+    signal doubleClicked()
 
     implicitWidth: ui.iconButton
     implicitHeight: ui.iconButton
@@ -41,6 +46,14 @@ AbstractButton {
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 1
         }
+    }
+
+    MouseArea {
+        id: tap
+        anchors.fill: parent
+        enabled: control.enabled
+        onClicked: control.clicked()
+        onDoubleClicked: control.doubleClicked()
     }
 
     ToolTip.visible: hovered && tip !== ""

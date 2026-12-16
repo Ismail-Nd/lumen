@@ -108,6 +108,11 @@ public:
     Q_INVOKABLE void addSubtitle(const QString &location);
     Q_INVOKABLE void addAudio(const QString &location);
 
+    // Called (from any thread) by a video surface once its mpv render
+    // context exists. mpv picks its video output when a file starts, so the
+    // first file waits for this; otherwise it would play without picture.
+    Q_INVOKABLE void renderContextReady();
+
     // Generic access for everything else (filters, video adjustments, sub
     // styling). `set` and `command` are asynchronous so they never stall the
     // GUI thread behind a busy decoder.
@@ -154,7 +159,12 @@ private:
     void handleProperty(const mpv_event_property *property);
     void setError(const QString &error);
 
+    void loadNow(const QString &target, double start);
+
     mpv_handle *m_mpv = nullptr;
+    bool m_renderReady = false;
+    QString m_pendingTarget;
+    double m_pendingStart = -1;
     LivePropertyMap m_props;
     QStringList m_observed;
 
