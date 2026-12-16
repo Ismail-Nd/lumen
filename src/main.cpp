@@ -62,6 +62,8 @@ int main(int argc, char *argv[]) {
     playlist.setHistory(&history);
     history.attach(&player);
     settings.apply(&player);
+    thumbnails.attach(&player);
+    mediaInfo.attach(&player);
 
     // Lumen is set in the desktop's monospace, as Monodrive is on Omarchy.
     const QString mono = QFontDatabase::systemFont(QFontDatabase::FixedFont).family();
@@ -78,6 +80,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("translator", &translator);
     engine.rootContext()->setContextProperty("theme", &theme);
     engine.addImageProvider("icon", new IconProvider);
+    engine.addImageProvider("thumb", Thumbnailer::provider());
     engine.rootContext()->setContextProperty("monoFamily", mono);
     engine.rootContext()->setContextProperty("player", &player);
     engine.rootContext()->setContextProperty("playlist", &playlist);
