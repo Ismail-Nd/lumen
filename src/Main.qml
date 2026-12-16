@@ -86,6 +86,17 @@ ApplicationWindow {
 
     Actions { id: actions }
 
+    // Subtitles rise above the control bar while it shows and sink back when
+    // it hides. mpv measures the margin on a 720-line canvas.
+    readonly property int subtitleLift: player.hasMedia && chromeVisible && stage.height > 0
+        ? Math.round((controlBar.height + controlBar.anchors.bottomMargin + ui.s4) * 720 / stage.height)
+        : 22
+    onSubtitleLiftChanged: if (player.active) player.set("sub-margin-y", subtitleLift)
+    Connections {
+        target: player
+        function onFileLoaded() { player.set("sub-margin-y", win.subtitleLift) }
+    }
+
     Item {
         id: root
         anchors.fill: parent

@@ -158,7 +158,7 @@ void PortalFilePicker::openFiles() {
     options.insert(QStringLiteral("accept_label"), tr("Open"));
     options.insert(QStringLiteral("modal"), true);
     options.insert(QStringLiteral("multiple"), true);
-    options.insert(QStringLiteral("current_folder"), portalPathBytes(videosFolder()));
+    options.insert(QStringLiteral("current_folder"), portalPathBytes(startFolder().isEmpty() ? videosFolder() : startFolder()));
     options.insert(QStringLiteral("filters"), QVariant::fromValue(mediaFilters()));
     options.insert(QStringLiteral("current_filter"), QVariant::fromValue(mediaFilter()));
     requestFile(QStringLiteral("OpenFile"), tr("Open Media Files"), options, QStringLiteral("files"));
@@ -169,7 +169,7 @@ void PortalFilePicker::openFolder() {
     options.insert(QStringLiteral("accept_label"), tr("Open"));
     options.insert(QStringLiteral("modal"), true);
     options.insert(QStringLiteral("directory"), true);
-    options.insert(QStringLiteral("current_folder"), portalPathBytes(videosFolder()));
+    options.insert(QStringLiteral("current_folder"), portalPathBytes(startFolder().isEmpty() ? videosFolder() : startFolder()));
     requestFile(QStringLiteral("OpenFile"), tr("Open Folder"), options, QStringLiteral("folder"));
 }
 
@@ -178,7 +178,7 @@ void PortalFilePicker::openSubtitle() {
     options.insert(QStringLiteral("accept_label"), tr("Load"));
     options.insert(QStringLiteral("modal"), true);
     options.insert(QStringLiteral("multiple"), false);
-    options.insert(QStringLiteral("current_folder"), portalPathBytes(videosFolder()));
+    options.insert(QStringLiteral("current_folder"), portalPathBytes(startFolder().isEmpty() ? videosFolder() : startFolder()));
     options.insert(QStringLiteral("filters"), QVariant::fromValue(subtitleFilters()));
     options.insert(QStringLiteral("current_filter"), QVariant::fromValue(subtitleFilter()));
     requestFile(QStringLiteral("OpenFile"), tr("Load Subtitle File"), options, QStringLiteral("subtitle"));

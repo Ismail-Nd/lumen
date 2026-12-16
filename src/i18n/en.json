@@ -32,6 +32,10 @@
     "one": "%Ln items",
     "other": "%Ln items"
   },
+  "%n subtitle(s) found": {
+    "one": "%n subtitle(s) found",
+    "other": "%n subtitle(s) found"
+  },
   "0°": "0°",
   "1 item": "1 item",
   "16:10": "16:10",

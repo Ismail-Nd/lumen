@@ -3,7 +3,12 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QMetaObject>
+#include <QLocale>
+#include <QSet>
+#include <QPointer>
 #include <QThread>
+#include <QThreadPool>
+#include "subtitlefinder.h"
 #include <QTimer>
 #include <clocale>
 #include <mpv/client.h>
@@ -384,6 +389,7 @@ void Player::drainEvents() {
                 emit hasMediaChanged();
             }
             emit fileLoaded();
+            findSubtitles();
             break;
         case MPV_EVENT_END_FILE: {
             const auto *end = static_cast<mpv_event_end_file *>(event->data);
@@ -497,4 +503,58 @@ void Player::handleProperty(const mpv_event_property *property) {
                 emit endReached();
         }
     }
+}
+
+void Player::findSubtitles() {
+    const QString path = m_path;
+    if (path.isEmpty() || path.contains(QStringLiteral("://")))
+        return;
+    // The desktop's languages first, then English, which most releases carry.
+    QStringList languages;
+    for (const QString &language : QLocale().uiLanguages())
+        languages << language.left(2).toLower();
+    languages << QStringLiteral("en");
+    QPointer<Player> self(this);
+    QThreadPool::globalInstance()->start([self, path, languages] {
+        const QList<SubtitleFinder::Found> found = SubtitleFinder::find(path);
+        if (found.isEmpty())
+            return;
+        const int best = SubtitleFinder::preferred(found, languages);
+        QList<QPair<QString, QString>> pairs;
+        for (const auto &f : found)
+            pairs.append({f.path, f.title});
+        QMetaObject::invokeMethod(
+            self.data(), [self, path, pairs, best] {
+                if (self)
+                    self->addFoundSubtitles(path, pairs, best);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void Player::addFoundSubtitles(const QString &forPath, const QList<QPair<QString, QString>> &found, int best) {
+    // The user may have moved on to another file while the folder was read.
+    if (!m_mpv || forPath != m_path)
+        return;
+    QSet<QString> loaded;
+    bool showing = false;
+    for (const QVariant &entry : std::as_const(m_tracks)) {
+        const QVariantMap track = entry.toMap();
+        if (track.value("type").toString() != QLatin1String("sub"))
+            continue;
+        loaded.insert(track.value("external-filename").toString());
+        showing = showing || track.value("selected").toBool();
+    }
+    int added = 0;
+    for (int i = 0; i < found.size(); ++i) {
+        if (loaded.contains(found[i].first))
+            continue;
+        // Shows the best one unless a subtitle is already on screen; the rest
+        // wait in the subtitle menu.
+        const bool select = i == best && !showing;
+        command({"sub-add", found[i].first, select ? "select" : "auto", found[i].second});
+        ++added;
+    }
+    if (added > 0)
+        emit message(tr("%n subtitle(s) found", nullptr, added));
 }

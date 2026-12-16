@@ -160,6 +160,10 @@ private:
     void setError(const QString &error);
 
     void loadNow(const QString &target, double start);
+    // Looks for subtitles in the download's Subs/ folders, off the GUI
+    // thread, and adds them to the file that is playing.
+    void findSubtitles();
+    void addFoundSubtitles(const QString &forPath, const QList<QPair<QString, QString>> &found, int best);
 
     mpv_handle *m_mpv = nullptr;
     bool m_renderReady = false;

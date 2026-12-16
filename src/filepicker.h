@@ -29,10 +29,18 @@ public:
     // file name or an absolute path.
     virtual void saveFile(const QString &suggestedName) = 0;
 
+    // The folder dialogs open in: the playing file's, so adding subtitles or
+    // the next episode starts where the video is. Empty means ~/Videos.
+    void setStartFolder(const QString &folder) { m_startFolder = folder; }
+    QString startFolder() const { return m_startFolder; }
+
 signals:
     // `purpose` is "files", "folder", "subtitle" or "save"; `urls` are file:// URLs.
     void picked(const QString &purpose, const QStringList &urls);
     void failed(const QString &message);
+
+private:
+    QString m_startFolder;
 };
 
 // The `picker` context property. Constructed with no backend it uses the xdg
@@ -49,6 +57,8 @@ public:
     Q_INVOKABLE void openFolder();
     Q_INVOKABLE void openSubtitle();
     Q_INVOKABLE void saveFile(const QString &suggestedName = {});
+    // Dialogs open in the folder of this local file (or folder) from now on.
+    Q_INVOKABLE void followFile(const QString &pathOrUrl);
 
     FilePickerBackend *backend() const { return m_backend; }
 

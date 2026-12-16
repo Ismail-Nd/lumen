@@ -67,6 +67,7 @@ int main(int argc, char *argv[]) {
     settings.apply(&player);
     thumbnails.attach(&player);
     mediaInfo.attach(&player);
+    QObject::connect(&player, &Player::pathChanged, &picker, [&] { picker.followFile(player.path()); });
 
     // IBM Plex Sans and Lilex, the faces Monodrive sets its interface in on
     // Linux, ship inside the binary so Lumen looks the same on every machine.
