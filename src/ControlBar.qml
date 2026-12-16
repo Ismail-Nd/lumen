@@ -8,8 +8,10 @@ import QtQuick.Controls
 Item {
     id: bar
     property bool shown: true
-    readonly property bool hovered: (hover.hovered && body.visible) || speedMenu.opened
+    readonly property bool hovered: (hover.hovered && body.visible) || speedMenu.opened || sleepMenu.opened
     readonly property bool compact: win.compact
+    // Mini mode keeps only play/pause, the seek line, the time and the way back.
+    readonly property bool mini: win.mini
 
     height: compact ? 44 : ui.controlBarHeight
 
@@ -120,6 +122,7 @@ Item {
                 spacing: ui.s1
 
                 IconButton {
+                    visible: !bar.mini
                     icon: "skip-back"
                     tip: qsTr("Previous (PgUp)")
                     onClicked: actions.run("previous")
@@ -132,12 +135,13 @@ Item {
                     onClicked: player.togglePause()
                 }
                 IconButton {
+                    visible: !bar.mini
                     icon: "skip-forward"
                     tip: qsTr("Next (PgDn)")
                     onClicked: actions.run("next")
                 }
 
-                Item { width: ui.s4; height: 1 }
+                Item { width: bar.mini ? ui.s1 : ui.s4; height: 1 }
 
                 // 0:42:10 / 1:58:00 — click for the time remaining.
                 Item {
@@ -189,7 +193,65 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: ui.s1
 
+                // Armed sleep timer: moon, minutes left and an accent dot;
+                // click for the same choices as the context menu.
+                AbstractButton {
+                    id: sleepButton
+                    visible: sleepTimer.armed && !bar.mini
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: ui.iconButton
+                    implicitWidth: sleepRow.implicitWidth + ui.s3 * 2
+                    hoverEnabled: true
+                    focusPolicy: Qt.NoFocus
+                    background: Rectangle {
+                        radius: ui.radius
+                        color: sleepButton.down ? ui.fillPressed : sleepButton.hovered || sleepMenu.opened ? ui.fillRest : "transparent"
+                    }
+                    contentItem: Item {
+                        Row {
+                            id: sleepRow
+                            anchors.centerIn: parent
+                            spacing: ui.s2
+                            Glyph {
+                                anchors.verticalCenter: parent.verticalCenter
+                                name: "moon"
+                                size: ui.iconSize
+                                color: sleepButton.hovered ? ui.text : ui.icon
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: text !== ""
+                                text: sleepTimer.shortText
+                                color: ui.text
+                                font.family: ui.font
+                                font.pixelSize: ui.small
+                                font.features: { "tnum": 1 }
+                            }
+                        }
+                        Rectangle {
+                            width: 4
+                            height: 4
+                            radius: 2
+                            color: ui.accent
+                            anchors.horizontalCenter: sleepRow.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 1
+                        }
+                    }
+                    ToolTip.visible: hovered && !sleepMenu.opened
+                    ToolTip.delay: 400
+                    ToolTip.text: qsTr("%1 (Ctrl+Shift+T)").arg(sleepTimer.describe())
+                    onClicked: sleepMenu.opened ? sleepMenu.dismiss() : sleepMenu.popup(sleepButton, 0, -sleepMenu.height - ui.s2)
+
+                    SleepTimer.Choices {
+                        id: sleepMenu
+                        onAboutToShow: win.chromeHolds += 1
+                        onClosed: win.chromeHolds = Math.max(0, win.chromeHolds - 1)
+                    }
+                }
+
                 VolumeSlider {
+                    visible: !bar.mini
                     anchors.verticalCenter: parent.verticalCenter
                     showSlider: !bar.compact
                 }
@@ -297,18 +359,27 @@ Item {
                     onClicked: win.togglePanel("audio")
                 }
                 IconButton {
+                    visible: !bar.mini
                     icon: "list-video"
                     tip: qsTr("Playlist (Ctrl+L)")
                     active: win.panel === "playlist"
                     onClicked: win.togglePanel("playlist")
                 }
                 IconButton {
+                    visible: !bar.mini
                     icon: "sliders-horizontal"
                     tip: qsTr("Video settings")
                     active: win.panel === "video"
                     onClicked: win.togglePanel("video")
                 }
                 IconButton {
+                    icon: "picture-in-picture-2"
+                    tip: bar.mini ? qsTr("Exit mini player (Esc)") : qsTr("Mini player (Ctrl+M)")
+                    active: bar.mini
+                    onClicked: win.toggleMini()
+                }
+                IconButton {
+                    visible: !bar.mini
                     icon: win.fullscreen ? "minimize" : "maximize"
                     tip: win.fullscreen ? qsTr("Exit fullscreen (Enter)") : qsTr("Fullscreen (Enter)")
                     onClicked: win.toggleFullscreen()

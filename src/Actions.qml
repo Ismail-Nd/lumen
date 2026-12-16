@@ -259,9 +259,14 @@ Item {
         })
         add("escape", qsTr("Exit / close panel"), windowGroup, "x", "Esc", () => {
             if (win.panel) win.panel = ""
+            else if (win.mini) win.toggleMini()
             else if (win.fullscreen) run("fullscreen")
         })
-        add("theme-lumen", qsTr("Theme: Lumen"), windowGroup, "sparkles", "", () => {
+        add("theme-eclipse", qsTr("Theme: Eclipse"), windowGroup, "sparkles", "", () => {
+            if (typeof settings.setValue === "function") settings.setValue("look", "eclipse")
+            win.showOsd("sparkles", qsTr("Eclipse theme"))
+        })
+        add("theme-lumen", qsTr("Theme: Lumen (gold)"), windowGroup, "sparkles", "", () => {
             if (typeof settings.setValue === "function") settings.setValue("look", "lumen")
             win.showOsd("sparkles", qsTr("Lumen theme"))
         })
@@ -289,6 +294,19 @@ Item {
             const pinned = win.flags & Qt.WindowStaysOnTopHint
             win.showOsd(pinned ? "pin" : "pin-off", pinned ? qsTr("Always on top") : qsTr("Unpinned"))
         })
+        add("mini-mode", qsTr("Mini player"), windowGroup, "picture-in-picture-2", "Ctrl+M", () => win.toggleMini())
+        add("sleep-timer", qsTr("Sleep timer"), playback, "moon", "Ctrl+Shift+T", () => sleepTimer.cycle())
+        for (const minutes of sleepTimer.presets)
+            add("sleep-" + minutes, qsTr("Sleep in %1 minutes").arg(minutes), playback, "moon", "",
+                () => sleepTimer.set(minutes))
+        add("sleep-file", qsTr("Sleep at the end of this file"), playback, "moon", "", () => sleepTimer.set("file"))
+        add("sleep-playlist", qsTr("Sleep at the end of the playlist"), playback, "moon", "",
+            () => sleepTimer.set("playlist"))
+        add("sleep-off", qsTr("Sleep timer off"), playback, "moon", "", () => sleepTimer.set(0))
+        add("sleep-then-pause", qsTr("Sleep timer: then pause"), playback, "moon", "", () => sleepTimer.setThen("pause"))
+        add("sleep-then-quit", qsTr("Sleep timer: then quit Lumen"), playback, "moon", "", () => sleepTimer.setThen("quit"))
+        add("sleep-then-suspend", qsTr("Sleep timer: then suspend"), playback, "moon", "",
+            () => sleepTimer.setThen("suspend"))
         function panel(name, title, icon, key) {
             add("panel-" + name, title, panels, icon, key, () => win.togglePanel(name))
         }

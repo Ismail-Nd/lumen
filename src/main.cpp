@@ -24,6 +24,7 @@
 #include "player.h"
 #include "playlist.h"
 #include "settings.h"
+#include "system.h"
 #include "thumbnailer.h"
 #include "theme.h"
 #include "translator.h"
@@ -104,6 +105,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("thumbnails", &thumbnails);
     engine.rootContext()->setContextProperty("mediaInfo", &mediaInfo);
     engine.rootContext()->setContextProperty("picker", &picker);
+    engine.rootContext()->setContextProperty("system", new System({}, &engine));
     // Files given on the command line, as absolute URLs, for Main.qml to play.
     QStringList startFiles;
     for (const QString &arg : app.arguments().mid(1))

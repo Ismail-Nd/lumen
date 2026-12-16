@@ -10,8 +10,9 @@ ApplicationWindow {
     id: win
     width: 1120
     height: 680
-    minimumWidth: 480
-    minimumHeight: 320
+    // Mini mode goes well below the normal minimum (~480×270).
+    minimumWidth: mini ? 200 : 480
+    minimumHeight: mini ? 112 : 320
     visible: true
     title: player.hasMedia && player.title !== "" ? player.title + " — Lumen" : "Lumen"
     // The window is clear; the stage and the side panel paint their own glass
@@ -40,6 +41,9 @@ ApplicationWindow {
     property int chromeHolds: 0
     readonly property bool overlayOpen: commandPalette.visible || shortcuts.visible
     property bool compact: width < 640
+    // The compact, pinned mini player (MiniMode.qml): no top bar or side
+    // panel, and the controls only show while the pointer is over the window.
+    readonly property bool mini: miniMode.active
 
     function openFiles(urls, append) {
         const list = []
@@ -61,6 +65,7 @@ ApplicationWindow {
     function openPanel(name) { win.panel = name }
     function openPalette(prefix) { commandPalette.openWith(prefix === undefined ? "" : prefix) }
     function showShortcuts() { shortcuts.open() }
+    function toggleMini() { miniMode.toggle() }
     function poke() {
         chromeVisible = true
         hideTimer.restart()
@@ -85,10 +90,12 @@ ApplicationWindow {
     }
 
     Actions { id: actions }
+    MiniMode { id: miniMode }
+    SleepTimer { id: sleepTimer }
 
     // Subtitles rise above the control bar while it shows and sink back when
     // it hides. mpv measures the margin on a 720-line canvas.
-    readonly property int subtitleLift: player.hasMedia && chromeVisible && stage.height > 0
+    readonly property int subtitleLift: player.hasMedia && controlBar.shown && stage.height > 0
         ? Math.round((controlBar.height + controlBar.anchors.bottomMargin + ui.s4) * 720 / stage.height)
         : 22
     onSubtitleLiftChanged: if (player.active) player.set("sub-margin-y", subtitleLift)
@@ -110,6 +117,9 @@ ApplicationWindow {
             anchors.bottom: parent.bottom
             anchors.left: parent.left
             width: parent.width - (sidePanel.docked ? sidePanel.width : 0)
+
+            // Mini mode shows its controls only while the pointer is here.
+            HoverHandler { id: stageHover }
 
             Rectangle {
                 anchors.fill: parent
@@ -143,20 +153,38 @@ ApplicationWindow {
                 enabled: player.hasMedia
                 hoverEnabled: true
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                cursorShape: win.chromeVisible || !player.hasMedia ? Qt.ArrowCursor : Qt.BlankCursor
-                onPositionChanged: win.poke()
+                cursorShape: win.chromeVisible || win.mini || !player.hasMedia ? Qt.ArrowCursor : Qt.BlankCursor
+                // Mini mode: dragging anywhere on the video moves the window.
+                property point pressPoint
+                property bool moved: false
+                onPressed: mouse => {
+                    pressPoint = Qt.point(mouse.x, mouse.y)
+                    moved = false
+                }
+                onPositionChanged: mouse => {
+                    win.poke()
+                    if (win.mini && !moved && (mouse.buttons & Qt.LeftButton)
+                            && Math.abs(mouse.x - pressPoint.x) + Math.abs(mouse.y - pressPoint.y) > 6) {
+                        clickTimer.stop()
+                        moved = true
+                        win.startSystemMove()
+                    }
+                }
                 onClicked: mouse => {
                     if (mouse.button === Qt.RightButton)
                         videoMenu.popupAt(mouse.x, mouse.y)
                     else if (mouse.button === Qt.MiddleButton)
                         player.muted = !player.muted
-                    else
+                    else if (!moved)
                         clickTimer.restart()
                 }
                 onDoubleClicked: mouse => {
                     if (mouse.button === Qt.LeftButton) {
                         clickTimer.stop()
-                        win.toggleFullscreen()
+                        if (win.mini)
+                            win.toggleMini()
+                        else
+                            win.toggleFullscreen()
                     }
                 }
                 onWheel: wheel => actions.run(wheel.angleDelta.y > 0 ? "volume-up" : "volume-down")
@@ -174,7 +202,8 @@ ApplicationWindow {
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
-                shown: !player.hasMedia || win.chromeVisible
+                visible: !win.mini
+                shown: !win.mini && (!player.hasMedia || win.chromeVisible)
             }
 
             ControlBar {
@@ -182,9 +211,9 @@ ApplicationWindow {
                 visible: player.hasMedia
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: win.compact ? ui.s4 : ui.s6
-                width: Math.min(parent.width - (win.compact ? ui.s6 : ui.s8), 920)
-                shown: win.chromeVisible
+                anchors.bottomMargin: win.mini ? ui.s3 : win.compact ? ui.s4 : ui.s6
+                width: Math.min(parent.width - (win.mini ? ui.s4 : win.compact ? ui.s6 : ui.s8), 920)
+                shown: win.mini ? stageHover.hovered || hovered || win.chromeHolds > 0 : win.chromeVisible
             }
 
             Osd {
@@ -197,12 +226,12 @@ ApplicationWindow {
 
         SidePanel {
             id: sidePanel
-            readonly property bool docked: win.panel !== "" && !win.fullscreen
+            readonly property bool docked: win.panel !== "" && !win.fullscreen && !win.mini
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.right: parent.right
             width: ui.sidePanel
-            visible: win.panel !== "" || onScreen
+            visible: !win.mini && (win.panel !== "" || onScreen)
         }
 
         DropArea {

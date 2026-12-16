@@ -157,6 +157,15 @@ QtObject {
                 text: win.fullscreen ? qsTr("Exit fullscreen") : qsTr("Fullscreen")
             }
             CmdMenuItem { command: "always-on-top"; selected: !!(win.flags & Qt.WindowStaysOnTopHint) }
+            CmdMenuItem {
+                command: "mini-mode"
+                text: win.mini ? qsTr("Exit mini player") : qsTr("Mini player")
+                selected: win.mini
+            }
+            SleepTimer.Choices {
+                title: sleepTimer.armed && sleepTimer.shortText !== ""
+                       ? qsTr("Sleep timer · %1").arg(sleepTimer.shortText) : qsTr("Sleep timer")
+            }
             Separator {}
             CmdMenuItem { command: "quit" }
         }

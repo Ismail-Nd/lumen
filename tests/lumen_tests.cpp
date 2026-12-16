@@ -22,6 +22,7 @@
 #include "player.h"
 #include "playlist.h"
 #include "settings.h"
+#include "system.h"
 #include "thumbnailer.h"
 #include "theme.h"
 #include "translator.h"
@@ -422,6 +423,8 @@ private slots:
         context->setContextProperty("thumbnails", &thumbnails);
         context->setContextProperty("mediaInfo", &mediaInfo);
         context->setContextProperty("picker", &picker);
+        System system;
+        context->setContextProperty("system", &system);
         context->setContextProperty("startFiles", QStringList());
         engine.load(QUrl("qrc:/Main.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());
