@@ -135,14 +135,14 @@ void MpvSoftwareVideo::paint(QPainter *painter) {
     if (!m_context)
         return;
     const qreal dpr = window() ? window()->effectiveDevicePixelRatio() : 1.0;
-    QImage frame(QSize(int(width() * dpr), int(height() * dpr)), QImage::Format_RGBX8888);
+    QImage frame(QSize(int(width() * dpr), int(height() * dpr)), QImage::Format_RGB32);
     if (frame.isNull())
         return;
     int size[2] = {frame.width(), frame.height()};
     size_t stride = size_t(frame.bytesPerLine());
     mpv_render_param params[] = {
         {MPV_RENDER_PARAM_SW_SIZE, size},
-        {MPV_RENDER_PARAM_SW_FORMAT, const_cast<char *>("rgb0")},
+        {MPV_RENDER_PARAM_SW_FORMAT, const_cast<char *>("bgr0")},
         {MPV_RENDER_PARAM_SW_STRIDE, &stride},
         {MPV_RENDER_PARAM_SW_POINTER, frame.bits()},
         {MPV_RENDER_PARAM_INVALID, nullptr},
