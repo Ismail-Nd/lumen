@@ -38,6 +38,9 @@ public:
     Q_INVOKABLE void check();
     // Stop showing this version's notice.
     Q_INVOKABLE void skip();
+    // Installs the latest release: install.sh in a terminal, where pacman
+    // can ask for the password. Without a terminal launcher, the release page.
+    Q_INVOKABLE void install();
 
     // Whether the release tagged `tag` ("v0.2.0" or "0.2.0") is newer.
     static bool isNewer(const QString &current, const QString &tag);

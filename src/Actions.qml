@@ -310,6 +310,12 @@ Item {
         add("check-updates", qsTr("Check for updates"), windowGroup, "refresh-cw", "", () => {
             if (typeof updates !== "undefined") updates.check()
         })
+        add("install-update", qsTr("Install the latest Lumen"), windowGroup, "refresh-cw", "", () => {
+            if (typeof updates !== "undefined") updates.install()
+        })
+        add("release-notes", qsTr("What's new in Lumen"), windowGroup, "sparkles", "", () => {
+            Qt.openUrlExternally(typeof updates !== "undefined" && updates.url ? updates.url : "https://github.com/Ismail-Nd/lumen/releases")
+        })
         add("updates-off", qsTr("Automatic update checks on/off"), windowGroup, "refresh-cw", "", () => {
             const on = typeof settings.value === "function" ? settings.value("updates.check", true) !== false : true
             if (typeof settings.setValue === "function") settings.setValue("updates.check", !on)

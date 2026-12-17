@@ -63,17 +63,19 @@ Press `?` in the app for the full, searchable list. The most used:
 
 ## Install
 
-On Arch Linux and Omarchy, from the AUR:
+On Arch Linux and Omarchy, one line installs the latest release as a regular pacman package:
 
 ```sh
-yay -S lumen-player
+curl -fsSL https://raw.githubusercontent.com/Ismail-Nd/lumen/master/install.sh | bash
 ```
 
-The package is called `lumen-player` because `lumen` was taken on the AUR; the command is `lumen`, and Lumen appears in the app launcher.
+Or download `lumen-player-*.pkg.tar.zst` from the [latest release](https://github.com/Ismail-Nd/lumen/releases/latest) and run `sudo pacman -U` on it. Lumen then appears in the app launcher, and `lumen` runs it. Remove it with `sudo pacman -R lumen-player`.
+
+An AUR package (`lumen-player`, as `lumen` is taken there) is ready in `packaging/aur` and will be published once AUR registration reopens; then `yay -S lumen-player` works too.
 
 ### Updates
 
-Every new version is a [GitHub release](https://github.com/Ismail-Nd/lumen/releases) and reaches the AUR at the same time, so `yay -Syu` brings it with the rest of your system. Lumen also says so itself: once per launch it asks GitHub for the latest release, and a newer one shows as an **Update** pill on the start screen (click it for what's new). The check sends nothing about you. Turn it off from Ctrl+K → "Automatic update checks on/off", or check by hand with Ctrl+K → "Check for updates".
+Every new version is a [GitHub release](https://github.com/Ismail-Nd/lumen/releases) with the package attached. Lumen tells you itself: once per launch it asks GitHub for the latest release, and a newer one shows as an **Update** button on the start screen. Click it and Lumen opens a terminal that installs the new version (pacman asks for your password). Running the install line above again does the same. The check sends nothing about you; turn it off from Ctrl+K → "Automatic update checks on/off", or check by hand with Ctrl+K → "Check for updates".
 
 ## Build
 
@@ -93,7 +95,7 @@ cmake --install build --prefix ~/.local   # adds Lumen to the app launcher
 1. Set the new version in `CMakeLists.txt` (`project(lumen VERSION x.y.z ...)`) and commit.
 2. `git tag vx.y.z && git push --tags`.
 
-The Release workflow then creates the GitHub release with notes from the commits, fills in `packaging/aur/PKGBUILD` and pushes it to the AUR. Pushing to the AUR needs the AUR account's SSH private key as the repository secret `AUR_SSH_PRIVATE_KEY`; without it the release is still made and the AUR step is skipped.
+The Release workflow then creates the GitHub release with notes from the commits, builds the Arch package from `packaging/aur/PKGBUILD` (running the tests) and attaches it, which is what `install.sh` and the Update button install. With the AUR account's SSH private key as the repository secret `AUR_SSH_PRIVATE_KEY`, it also pushes the recipe to the AUR; without it that step is skipped.
 
 ## Design
 

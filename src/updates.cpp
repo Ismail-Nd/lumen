@@ -5,6 +5,9 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QDesktopServices>
+#include <QProcess>
+#include <QStandardPaths>
 #include <QTimer>
 #include <QVersionNumber>
 
@@ -81,4 +84,17 @@ void Updates::request(bool manual) {
         else
             emit message(tr("Lumen is up to date"));
     });
+}
+
+void Updates::install() {
+    const QString terminal = QStandardPaths::findExecutable("xdg-terminal-exec");
+    if (terminal.isEmpty()) {
+        QDesktopServices::openUrl(QUrl(m_url.isEmpty() ? QStringLiteral("https://github.com/%1/releases/latest").arg(kRepository) : m_url));
+        return;
+    }
+    const QString script = QStringLiteral(
+        "curl -fsSL https://raw.githubusercontent.com/%1/master/install.sh | bash; "
+        "echo; read -rp 'Press Enter to close. Reopen Lumen to use the new version.'").arg(kRepository);
+    if (!QProcess::startDetached(terminal, {"bash", "-c", script}))
+        QDesktopServices::openUrl(QUrl(m_url));
 }

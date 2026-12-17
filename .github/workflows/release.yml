@@ -1,8 +1,9 @@
 name: Release
 
 # Pushing a tag like v0.2.0 publishes that version: a GitHub release with
-# notes from the commits since the last one, then the AUR package, so
-# everyone who installed lumen-player gets it with their next `yay -Syu`.
+# notes from the commits since the last one and the Arch package built from
+# packaging/aur/PKGBUILD attached, which install.sh and Lumen's Update button
+# install; then, once an AUR key is set, the AUR package too.
 on:
   push:
     tags: ['v*']
@@ -27,7 +28,10 @@ jobs:
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --title "Lumen ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag
+        # Re-running the workflow for a tag keeps the release that exists.
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --title "Lumen ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag
 
       - name: Fill in the AUR recipe
         run: |
@@ -35,6 +39,11 @@ jobs:
           curl -fsSL "https://github.com/${GITHUB_REPOSITORY}/archive/refs/tags/${GITHUB_REF_NAME}.tar.gz" -o source.tar.gz
           sum=$(sha256sum source.tar.gz | cut -d' ' -f1)
           sed -i "s/^pkgver=.*/pkgver=$version/; s/^pkgrel=.*/pkgrel=1/; s/^sha256sums=.*/sha256sums=('$sum')/" packaging/aur/PKGBUILD
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkgbuild
+          path: packaging/aur/PKGBUILD
 
       - name: Publish to the AUR
         # Needs the AUR account's SSH key as the repository secret AUR_SSH_PRIVATE_KEY.
@@ -47,3 +56,31 @@ jobs:
           commit_email: Ismail-Nd@users.noreply.github.com
           ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
           commit_message: Update to ${{ github.ref_name }}
+
+  package:
+    # Built on Arch against Arch's Qt and mpv, with the tests run in check().
+    needs: release
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install the build tools
+        run: pacman -Syu --noconfirm --needed base-devel git github-cli
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: pkgbuild
+          path: pkg
+
+      - name: Build the package
+        run: |
+          source pkg/PKGBUILD
+          pacman -S --noconfirm --needed "${depends[@]}" "${makedepends[@]}" "${checkdepends[@]}"
+          useradd -m builder
+          chown -R builder pkg
+          sed -i 's/^#en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen && locale-gen
+          su builder -c 'cd pkg && LANG=en_US.UTF-8 makepkg --noconfirm'
+
+      - name: Attach it to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" pkg/lumen-player-*-x86_64.pkg.tar.zst --clobber --repo "$GITHUB_REPOSITORY"

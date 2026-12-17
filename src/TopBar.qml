@@ -178,9 +178,9 @@ Item {
                 visible: bar.idle && typeof updates !== "undefined" && updates.available
                 anchors.verticalCenter: parent.verticalCenter
                 text: typeof updates !== "undefined" ? qsTr("Update %1").arg(updates.latest) : ""
-                tip: qsTr("Lumen %1 is out. Update with your package manager (yay -Syu); click for what's new.")
+                tip: qsTr("Lumen %1 is out. Click to install it.")
                     .arg(typeof updates !== "undefined" ? updates.latest : "")
-                onClicked: Qt.openUrlExternally(updates.url)
+                onClicked: updates.install()
             }
             IconButton {
                 // One click flips between light and dark; Ctrl+Shift+D also
