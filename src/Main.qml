@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Controls
 import QtQuick.Controls.Material
 import Lumen
@@ -142,7 +143,12 @@ ApplicationWindow {
             // GPU path, which must never delay the window opening.
             Loader {
                 id: videoLoader
-                anchors.fill: parent
+                // With a visualizer it becomes a band below the cover and title.
+                readonly property bool band: player.visualizing && !win.mini
+                x: 0
+                width: parent.width
+                height: band ? Math.min(parent.height * 0.34, parent.width * 360 / 1280) : parent.height
+                y: band ? Math.round(parent.height * 0.56) : 0
                 active: player.active
                 // Qt needs a visible item to create the first GL framebuffer.
                 // Once ready, keep the last frame off the idle screen.
@@ -154,18 +160,81 @@ ApplicationWindow {
                 Component { id: softwareVideo; MpvSoftwareVideo { engine: player } }
             }
 
-            // Audio over sound waves: the title and artist sit above them.
+            // The visualizer's band fades out at its ends instead of cutting off.
+            Repeater {
+                model: videoLoader.band ? 2 : 0
+                Rectangle {
+                    required property int index
+                    readonly property real bandWidth: Math.min(stage.width, videoLoader.height * 1280 / 360)
+                    width: Math.min(120, bandWidth / 6)
+                    height: videoLoader.height
+                    y: videoLoader.y
+                    x: index === 0 ? (stage.width - bandWidth) / 2 : (stage.width + bandWidth) / 2 - width
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: index === 0 ? ui.bgVideo : "transparent" }
+                        GradientStop { position: 1; color: index === 0 ? "transparent" : ui.bgVideo }
+                    }
+                }
+            }
+
+            // Audio over a visualizer: the cover, title and artist above it.
             Column {
                 id: nowPlaying
                 visible: player.visualizing && !win.mini
                 readonly property var tags: player.props.metadata || {}
                 readonly property string artist: tags.artist || tags.ARTIST || tags.album_artist || tags.performer || ""
+                readonly property string album: tags.album || tags.ALBUM || ""
+                readonly property real room: videoLoader.y - ui.barHeight - ui.s7 * 2
                 anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.verticalCenter
-                anchors.bottomMargin: Math.min(parent.width * 400 / 1280, parent.height) / 2 + ui.s7
+                anchors.bottom: videoLoader.top
+                anchors.bottomMargin: ui.s6
                 width: Math.min(parent.width - ui.s8 * 2, 720)
                 spacing: ui.s3
                 Component.onCompleted: player.observe("metadata")
+
+                Item {
+                    id: coverBox
+                    readonly property real side: Math.max(0, Math.min(240, nowPlaying.room - 70))
+                    visible: player.coverArt !== "" && side >= 64
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: side
+                    height: side + ui.s4
+                    RectangularShadow {
+                        anchors.fill: cover
+                        radius: ui.radius * 2
+                        blur: 40
+                        spread: 2
+                        offset.y: 10
+                        color: Qt.rgba(0, 0, 0, 0.55)
+                    }
+                    Image {
+                        id: cover
+                        width: coverBox.side
+                        height: width
+                        source: player.coverArt
+                        sourceSize: Qt.size(480, 480)
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        smooth: true
+                        mipmap: true
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            maskEnabled: true
+                            maskSource: coverMask
+                            maskThresholdMin: 0.5
+                            maskSpreadAtMin: 1
+                        }
+                    }
+                    Rectangle {
+                        id: coverMask
+                        width: cover.width
+                        height: cover.height
+                        radius: ui.radius * 2
+                        visible: false
+                        layer.enabled: true
+                    }
+                }
                 Text {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
@@ -181,7 +250,7 @@ ApplicationWindow {
                     visible: text !== ""
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
-                    text: nowPlaying.artist
+                    text: [nowPlaying.artist, nowPlaying.album].filter(t => t).join("  ·  ")
                     color: Qt.rgba(1, 1, 1, 0.6)
                     font.family: ui.font
                     font.pixelSize: ui.body
@@ -317,8 +386,10 @@ ApplicationWindow {
     }
 
     Component.onCompleted: {
-        if (typeof settings.value === "function")
+        if (typeof settings.value === "function") {
             player.waves = settings.value("waves", true) !== false
+            player.waveStyle = settings.value("waves.style", "waves")
+        }
         if (startFiles.length > 0)
             win.openFiles(startFiles, false)
     }

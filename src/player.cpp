@@ -1,7 +1,12 @@
 #include "player.h"
 
 #include <QFile>
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFileInfo>
 #include <QFuture>
+#include <QProcess>
+#include <QStandardPaths>
 #include <QMetaObject>
 #include <QLocale>
 #include <QSet>
@@ -413,6 +418,7 @@ void Player::drainEvents() {
             break;
         case MPV_EVENT_START_FILE:
             m_eof = m_endReported = false;
+            setCoverArt({});
             if (m_visualizing) {
                 m_visualizing = false;
                 emit visualizingChanged();
@@ -603,35 +609,69 @@ void Player::setWaveColors(const QStringList &colors) {
         updateWaves();
 }
 
-// Audio with no picture to show (cover art aside) plays over sound waves.
-// mpv draws them itself: showwaves traces the audio in white, and multiplying
-// it with a gradient lays the look's colors across it. The graph is set as a
-// file-local option, so the next file starts clean.
+void Player::setWaveStyle(const QString &style) {
+    if (m_waveStyle == style)
+        return;
+    m_waveStyle = style;
+    emit wavesChanged();
+    if (m_visualizing)
+        updateWaves();
+}
+
+void Player::setCoverArt(const QString &url) {
+    if (m_coverArt == url)
+        return;
+    m_coverArt = url;
+    emit coverArtChanged();
+}
+
+// Audio with no picture to show (cover art aside) plays over a visualizer
+// that mpv draws itself: an FFmpeg filter traces the audio in white, and
+// multiplying it with a gradient lays the look's colors across it. The graph
+// is a file-local option, so the next file starts clean.
 void Player::updateWaves() {
     if (!m_mpv)
         return;
     bool pictures = false;
     bool audio = false;
+    bool cover = false;
     for (const QVariant &entry : get("track-list").toList()) {
         const QVariantMap track = entry.toMap();
         const QString type = track.value("type").toString();
         if (type == "audio")
             audio = true;
-        else if (type == "video" && !track.value("albumart").toBool() && !track.value("image").toBool())
+        else if (type == "video" && (track.value("albumart").toBool() || track.value("image").toBool()))
+            cover = true;
+        else if (type == "video")
             pictures = true;
     }
     const bool want = m_waves && audio && !pictures;
+    if (want && cover)
+        extractCover(m_path);
+
     QString graph;
     if (want) {
         QStringList stops;
         for (int i = 0; i < m_waveColors.size() && i < 8; ++i)
             stops << QStringLiteral("c%1=0x%2").arg(i).arg(QString(m_waveColors[i]).remove('#').right(6));
+        QString trace;
+        if (m_waveStyle == "spectrum")
+            // The constant-Q spectrum, mirrored: notes rise as glowing spikes.
+            trace = QStringLiteral(
+                "showcqt=s=1280x180:r=50:axis=0:sono_h=0:bar_g=2:bar_v=10:bar_t=0.5:cscheme=1|1|1|1|1|1,"
+                "format=gbrp,split[t][b];[b]vflip[f];[t][f]vstack");
+        else if (m_waveStyle == "scope")
+            // Left against right: stereo drawn as a drifting line.
+            trace = QStringLiteral(
+                "avectorscope=s=1280x360:r=50:m=lissajous_xy:draw=line:scale=sqrt:zoom=1.4:"
+                "rc=255:gc=255:bc=255:ac=255:rf=40:gf=40:bf=40:af=40");
+        else
+            trace = QStringLiteral("showwaves=s=1280x360:mode=cline:rate=50:scale=sqrt:draw=full:colors=white");
         graph = QStringLiteral(
-            "[aid1]asplit[ao][a];"
-            "[a]showwaves=s=1280x400:mode=cline:rate=50:scale=sqrt:draw=full:colors=white,format=gbrp[w];"
-            "gradients=s=1280x400:r=50:n=%1:%2:x0=0:y0=0:x1=1279:y1=0:speed=0.00001,format=gbrp[g];"
+            "[aid1]asplit[ao][a];[a]%1,format=gbrp[w];"
+            "gradients=s=1280x360:r=50:n=%2:%3:x0=0:y0=0:x1=1279:y1=0:speed=0.00001,format=gbrp[g];"
             "[w][g]blend=all_mode=multiply:shortest=1[vo]")
-            .arg(stops.size()).arg(stops.join(':'));
+            .arg(trace).arg(stops.size()).arg(stops.join(':'));
     }
     if (want == m_visualizing && !want)
         return;
@@ -641,4 +681,32 @@ void Player::updateWaves() {
         emit visualizingChanged();
         emit videoParamsChanged();
     }
+}
+
+// The cover is copied out of the file once, by FFmpeg, into the cache; the
+// window shows it beside the visualizer.
+void Player::extractCover(const QString &path) {
+    const QString local = path.startsWith("file://") ? QUrl(path).toLocalFile() : path;
+    if (!QFileInfo(local).isFile())
+        return;
+    const QString folder = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + "/covers";
+    const QFileInfo info(local);
+    const QByteArray identity = (info.absoluteFilePath() + QString::number(info.size())
+                                 + QString::number(info.lastModified().toSecsSinceEpoch())).toUtf8();
+    const QString file = folder + "/" + QString::fromLatin1(
+        QCryptographicHash::hash(identity, QCryptographicHash::Sha1).toHex().left(16)) + ".jpg";
+    if (QFileInfo::exists(file)) {
+        setCoverArt(QUrl::fromLocalFile(file).toString());
+        return;
+    }
+    QDir().mkpath(folder);
+    auto *process = new QProcess(this);
+    connect(process, &QProcess::finished, this, [this, process, file, path](int code) {
+        process->deleteLater();
+        if (code == 0 && QFileInfo(file).size() > 0 && path == m_path)
+            setCoverArt(QUrl::fromLocalFile(file).toString());
+    });
+    connect(process, &QProcess::errorOccurred, process, &QObject::deleteLater);
+    process->start("ffmpeg", {"-v", "error", "-y", "-i", local, "-an", "-map", "0:v:0", "-frames:v", "1",
+                              "-vf", "scale='min(800,iw)':-2", "-q:v", "3", file});
 }

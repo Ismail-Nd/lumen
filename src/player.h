@@ -47,6 +47,10 @@ class Player : public QObject {
     Q_PROPERTY(bool waves READ waves WRITE setWaves NOTIFY wavesChanged)
     Q_PROPERTY(QStringList waveColors READ waveColors WRITE setWaveColors NOTIFY wavesChanged)
     Q_PROPERTY(bool visualizing READ visualizing NOTIFY visualizingChanged)
+    // "waves", "spectrum" or "scope".
+    Q_PROPERTY(QString waveStyle READ waveStyle WRITE setWaveStyle NOTIFY wavesChanged)
+    // The embedded cover of the current audio file, as a file URL, or "".
+    Q_PROPERTY(QString coverArt READ coverArt NOTIFY coverArtChanged)
     Q_PROPERTY(int videoWidth READ videoWidth NOTIFY videoParamsChanged)
     Q_PROPERTY(int videoHeight READ videoHeight NOTIFY videoParamsChanged)
     Q_PROPERTY(bool buffering READ buffering NOTIFY bufferingChanged)
@@ -85,6 +89,9 @@ public:
     QStringList waveColors() const { return m_waveColors; }
     void setWaveColors(const QStringList &colors);
     bool visualizing() const { return m_visualizing; }
+    QString waveStyle() const { return m_waveStyle; }
+    void setWaveStyle(const QString &style);
+    QString coverArt() const { return m_coverArt; }
     int videoWidth() const { return m_videoWidth; }
     int videoHeight() const { return m_videoHeight; }
     bool buffering() const { return m_buffering; }
@@ -140,6 +147,7 @@ signals:
     void renderReadyChanged();
     void wavesChanged();
     void visualizingChanged();
+    void coverArtChanged();
     void hasMediaChanged();
     void pausedChanged();
     void positionChanged();
@@ -216,7 +224,11 @@ private:
     bool m_waves = true;
     bool m_visualizing = false;
     QStringList m_waveColors{"#2f6bff", "#8fb4ff", "#f3b7f0", "#ff8a4a"};
+    QString m_waveStyle = QStringLiteral("waves");
+    QString m_coverArt;
     void updateWaves();
+    void extractCover(const QString &path);
+    void setCoverArt(const QString &url);
     QString m_hwdec;
     QString m_error;
 };

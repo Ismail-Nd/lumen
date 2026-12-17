@@ -295,6 +295,17 @@ Item {
             if (typeof settings.setValue === "function") settings.setValue("waves", player.waves)
             win.showOsd("audio-lines", player.waves ? qsTr("Sound waves on") : qsTr("Sound waves off"))
         })
+        for (const style of [["waves", qsTr("Visualizer: waves")], ["spectrum", qsTr("Visualizer: spectrum")],
+                             ["scope", qsTr("Visualizer: scope")]])
+            add("waves-" + style[0], style[1], windowGroup, "audio-lines", "", () => {
+                player.waveStyle = style[0]
+                player.waves = true
+                if (typeof settings.setValue === "function") {
+                    settings.setValue("waves.style", style[0])
+                    settings.setValue("waves", true)
+                }
+                win.showOsd("audio-lines", style[1])
+            })
         add("toggle-glass", qsTr("Glass window"), windowGroup, "layers", "Ctrl+Shift+G", () => {
             if (typeof settings.setValue !== "function")
                 return
