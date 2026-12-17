@@ -24,7 +24,7 @@ A fast, keyboard-first media player for Omarchy. It has the feature set of the c
 - **Playlist:** drag-and-drop files and folders (natural sort), add, remove, drag to reorder, sort, search, M3U save/load, total duration.
 - **Video:** aspect ratio, crop, zoom and pan, rotate, flip, brightness/contrast/saturation/gamma/hue, deinterlace, sharpen and denoise, hardware decoding toggle, screenshots (Ctrl+E).
 - **Audio:** track selection, delay, boost up to 200%, normalization, downmix, pitch correction, a 10-band equalizer with presets and preamp.
-- **Music:** audio files play with their cover art and a live visualizer in the theme's colors: waves, a mirrored spectrum or a stereo scope (Ctrl+K → "Visualizer"). Mini mode (Ctrl+M) and a sleep timer (Ctrl+Shift+T) suit long listening.
+- **Music:** audio files play with their cover art over a visualizer drawn from the song itself, in the theme's colors: pulse lines, the whole track (click to jump), dots, equalizer bars, a fine line or a mountain ridge (Ctrl+K → "Visualizer"). Mini mode (Ctrl+M) and a sleep timer (Ctrl+Shift+T) suit long listening.
 - **Subtitles:** track and secondary track, load external, delay, size, position, encoding, style, ASS override.
 - **Library:** recent files with progress, bookmarks per file, chapters, media info (codec, HDR, bitrate, channels, live dropped frames).
 - **Streams:** open a URL (Ctrl+U); YouTube and other sites play through yt-dlp.

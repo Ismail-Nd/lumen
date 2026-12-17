@@ -295,8 +295,9 @@ Item {
             if (typeof settings.setValue === "function") settings.setValue("waves", player.waves)
             win.showOsd("audio-lines", player.waves ? qsTr("Sound waves on") : qsTr("Sound waves off"))
         })
-        for (const style of [["waves", qsTr("Visualizer: waves")], ["spectrum", qsTr("Visualizer: spectrum")],
-                             ["scope", qsTr("Visualizer: scope")]])
+        for (const style of [["pulse", qsTr("Visualizer: pulse")], ["track", qsTr("Visualizer: whole track")],
+                             ["dots", qsTr("Visualizer: dots")], ["bars", qsTr("Visualizer: equalizer bars")],
+                             ["line", qsTr("Visualizer: line")], ["mountain", qsTr("Visualizer: mountain")]])
             add("waves-" + style[0], style[1], windowGroup, "audio-lines", "", () => {
                 player.waveStyle = style[0]
                 player.waves = true

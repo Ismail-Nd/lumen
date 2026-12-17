@@ -143,16 +143,17 @@ ApplicationWindow {
             // GPU path, which must never delay the window opening.
             Loader {
                 id: videoLoader
-                // With a visualizer it becomes a band below the cover and title.
-                readonly property bool band: player.visualizing && !win.mini
+                // When mpv draws the waves (streams) it fills the music band.
+                readonly property bool band: player.mpvWaves && !win.mini
                 x: 0
                 width: parent.width
-                height: band ? Math.min(parent.height * 0.34, parent.width * 360 / 1280) : parent.height
-                y: band ? Math.round(parent.height * 0.56) : 0
+                height: band ? musicBand.height : parent.height
+                y: band ? musicBand.y : 0
                 active: player.active
                 // Qt needs a visible item to create the first GL framebuffer.
                 // Once ready, keep the last frame off the idle screen.
-                visible: player.hasMedia || !player.renderReady
+                // Music the window draws itself leaves the surface hidden.
+                visible: (player.hasMedia || !player.renderReady) && !(player.visualizing && !player.mpvWaves)
                 // OpenGL is the fast path; the software renderer only covers
                 // a scene graph that has no GL (offscreen, broken drivers).
                 sourceComponent: GraphicsInfo.api === GraphicsInfo.Software ? softwareVideo : glVideo
@@ -160,7 +161,25 @@ ApplicationWindow {
                 Component { id: softwareVideo; MpvSoftwareVideo { engine: player } }
             }
 
-            // The visualizer's band fades out at its ends instead of cutting off.
+            // Music: the band the visualizer fills, below the cover and title.
+            Item {
+                id: musicBand
+                readonly property bool music: player.visualizing && !win.mini
+                x: 0
+                width: parent.width
+                height: music ? Math.min(parent.height * 0.30, 260) : parent.height
+                y: music ? Math.round(parent.height * 0.58) : 0
+            }
+            Visualizer {
+                visible: player.visualizing && !player.mpvWaves && audioScope.ready
+                style: player.waveStyle
+                x: Math.round((parent.width - width) / 2)
+                width: Math.min(parent.width - (win.mini ? ui.s4 : ui.s8 * 2), 1100)
+                y: win.mini ? ui.s6 : musicBand.y
+                height: win.mini ? parent.height - ui.s6 * 2 - ui.s8 : musicBand.height
+            }
+
+            // The mpv waves' band fades out at its ends instead of cutting off.
             Repeater {
                 model: videoLoader.band ? 2 : 0
                 Rectangle {
@@ -185,9 +204,9 @@ ApplicationWindow {
                 readonly property var tags: player.props.metadata || {}
                 readonly property string artist: tags.artist || tags.ARTIST || tags.album_artist || tags.performer || ""
                 readonly property string album: tags.album || tags.ALBUM || ""
-                readonly property real room: videoLoader.y - ui.barHeight - ui.s7 * 2
+                readonly property real room: musicBand.y - ui.barHeight - ui.s7 * 2
                 anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: videoLoader.top
+                anchors.bottom: musicBand.top
                 anchors.bottomMargin: ui.s6
                 width: Math.min(parent.width - ui.s8 * 2, 720)
                 spacing: ui.s3
@@ -388,7 +407,7 @@ ApplicationWindow {
     Component.onCompleted: {
         if (typeof settings.value === "function") {
             player.waves = settings.value("waves", true) !== false
-            player.waveStyle = settings.value("waves.style", "waves")
+            player.waveStyle = settings.value("waves.style", "pulse")
         }
         if (startFiles.length > 0)
             win.openFiles(startFiles, false)

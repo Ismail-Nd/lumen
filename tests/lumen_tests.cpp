@@ -23,6 +23,7 @@
 #include "playlist.h"
 #include "settings.h"
 #include "system.h"
+#include "audioscope.h"
 #include "thumbnailer.h"
 #include "theme.h"
 #include "translator.h"
@@ -425,6 +426,8 @@ private slots:
         context->setContextProperty("picker", &picker);
         System system;
         context->setContextProperty("system", &system);
+        AudioScope audioScope;
+        context->setContextProperty("audioScope", &audioScope);
         context->setContextProperty("startFiles", QStringList());
         engine.load(QUrl("qrc:/Main.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());

@@ -419,8 +419,8 @@ void Player::drainEvents() {
         case MPV_EVENT_START_FILE:
             m_eof = m_endReported = false;
             setCoverArt({});
-            if (m_visualizing) {
-                m_visualizing = false;
+            if (m_visualizing || m_mpvWaves) {
+                m_visualizing = m_mpvWaves = false;
                 emit visualizingChanged();
                 emit videoParamsChanged();
             }
@@ -614,8 +614,6 @@ void Player::setWaveStyle(const QString &style) {
         return;
     m_waveStyle = style;
     emit wavesChanged();
-    if (m_visualizing)
-        updateWaves();
 }
 
 void Player::setCoverArt(const QString &url) {
@@ -625,10 +623,10 @@ void Player::setCoverArt(const QString &url) {
     emit coverArtChanged();
 }
 
-// Audio with no picture to show (cover art aside) plays over a visualizer
-// that mpv draws itself: an FFmpeg filter traces the audio in white, and
-// multiplying it with a gradient lays the look's colors across it. The graph
-// is a file-local option, so the next file starts clean.
+// Audio with no picture to show (cover art aside) plays over a visualizer.
+// For a stream mpv draws it: showwaves traces the audio in white and a
+// gradient multiplied over it lays the look's colors across. The graph is a
+// file-local option, so the next file starts clean.
 void Player::updateWaves() {
     if (!m_mpv)
         return;
@@ -649,33 +647,30 @@ void Player::updateWaves() {
     if (want && cover)
         extractCover(m_path);
 
+    // Local files are drawn by the window (AudioScope reads the file itself);
+    // a stream gets waves that mpv draws from what it plays.
+    const bool local = QFileInfo(m_path.startsWith("file://") ? QUrl(m_path).toLocalFile() : m_path).isFile();
     QString graph;
-    if (want) {
+    if (want && !local) {
         QStringList stops;
         for (int i = 0; i < m_waveColors.size() && i < 8; ++i)
             stops << QStringLiteral("c%1=0x%2").arg(i).arg(QString(m_waveColors[i]).remove('#').right(6));
-        QString trace;
-        if (m_waveStyle == "spectrum")
-            // The constant-Q spectrum, mirrored: notes rise as glowing spikes.
-            trace = QStringLiteral(
-                "showcqt=s=1280x180:r=50:axis=0:sono_h=0:bar_g=2:bar_v=10:bar_t=0.5:cscheme=1|1|1|1|1|1,"
-                "format=gbrp,split[t][b];[b]vflip[f];[t][f]vstack");
-        else if (m_waveStyle == "scope")
-            // Left against right: stereo drawn as a drifting line.
-            trace = QStringLiteral(
-                "avectorscope=s=1280x360:r=50:m=lissajous_xy:draw=line:scale=sqrt:zoom=1.4:"
-                "rc=255:gc=255:bc=255:ac=255:rf=40:gf=40:bf=40:af=40");
-        else
-            trace = QStringLiteral("showwaves=s=1280x360:mode=cline:rate=50:scale=sqrt:draw=full:colors=white");
         graph = QStringLiteral(
-            "[aid1]asplit[ao][a];[a]%1,format=gbrp[w];"
-            "gradients=s=1280x360:r=50:n=%2:%3:x0=0:y0=0:x1=1279:y1=0:speed=0.00001,format=gbrp[g];"
+            "[aid1]asplit[ao][a];"
+            "[a]showwaves=s=1280x360:mode=cline:rate=50:scale=sqrt:draw=full:colors=white,format=gbrp[w];"
+            "gradients=s=1280x360:r=50:n=%1:%2:x0=0:y0=0:x1=1279:y1=0:speed=0.00001,format=gbrp[g];"
             "[w][g]blend=all_mode=multiply:shortest=1[vo]")
-            .arg(trace).arg(stops.size()).arg(stops.join(':'));
+            .arg(stops.size()).arg(stops.join(':'));
     }
-    if (want == m_visualizing && !want)
-        return;
-    set("file-local-options/lavfi-complex", graph);
+    if (m_mpvWaves != !graph.isEmpty()) {
+        m_mpvWaves = !graph.isEmpty();
+        emit visualizingChanged();
+    }
+    // The window shows the cover itself; mpv must not also show it as video.
+    if (want && local && cover)
+        set("file-local-options/vid", "no");
+    if (!graph.isEmpty() || !get("file-local-options/lavfi-complex").toString().isEmpty())
+        set("file-local-options/lavfi-complex", graph);
     if (m_visualizing != want) {
         m_visualizing = want;
         emit visualizingChanged();

@@ -47,7 +47,9 @@ class Player : public QObject {
     Q_PROPERTY(bool waves READ waves WRITE setWaves NOTIFY wavesChanged)
     Q_PROPERTY(QStringList waveColors READ waveColors WRITE setWaveColors NOTIFY wavesChanged)
     Q_PROPERTY(bool visualizing READ visualizing NOTIFY visualizingChanged)
-    // "waves", "spectrum" or "scope".
+    // True when mpv draws the waves itself (streams), as video.
+    Q_PROPERTY(bool mpvWaves READ mpvWaves NOTIFY visualizingChanged)
+    // How the window draws it: "pulse", "track", "dots", "bars", "line" or "mountain".
     Q_PROPERTY(QString waveStyle READ waveStyle WRITE setWaveStyle NOTIFY wavesChanged)
     // The embedded cover of the current audio file, as a file URL, or "".
     Q_PROPERTY(QString coverArt READ coverArt NOTIFY coverArtChanged)
@@ -89,6 +91,7 @@ public:
     QStringList waveColors() const { return m_waveColors; }
     void setWaveColors(const QStringList &colors);
     bool visualizing() const { return m_visualizing; }
+    bool mpvWaves() const { return m_mpvWaves; }
     QString waveStyle() const { return m_waveStyle; }
     void setWaveStyle(const QString &style);
     QString coverArt() const { return m_coverArt; }
@@ -224,7 +227,8 @@ private:
     bool m_waves = true;
     bool m_visualizing = false;
     QStringList m_waveColors{"#2f6bff", "#8fb4ff", "#f3b7f0", "#ff8a4a"};
-    QString m_waveStyle = QStringLiteral("waves");
+    QString m_waveStyle = QStringLiteral("pulse");
+    bool m_mpvWaves = false;
     QString m_coverArt;
     void updateWaves();
     void extractCover(const QString &path);

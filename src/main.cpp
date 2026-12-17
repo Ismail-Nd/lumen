@@ -18,6 +18,7 @@
 #include <QSGRendererInterface>
 #include <QStandardPaths>
 
+#include "audioscope.h"
 #include "filepicker.h"
 #include "history.h"
 #include "iconprovider.h"
@@ -71,6 +72,8 @@ int main(int argc, char *argv[]) {
     history.attach(&player);
     settings.apply(&player);
     thumbnails.attach(&player);
+    AudioScope audioScope;
+    audioScope.attach(&player);
     QObject::connect(&player, &Player::pathChanged, &picker, [&] { picker.followFile(player.path()); });
 
     // IBM Plex Sans and Lilex, the faces Monodrive sets its interface in on
@@ -110,6 +113,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("mediaInfo", &mediaInfo);
     engine.rootContext()->setContextProperty("picker", &picker);
     engine.rootContext()->setContextProperty("system", new System({}, &engine));
+    engine.rootContext()->setContextProperty("audioScope", &audioScope);
     // Files given on the command line, as absolute URLs, for Main.qml to play.
     QStringList startFiles;
     for (const QString &arg : app.arguments().mid(1))
