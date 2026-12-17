@@ -17,7 +17,7 @@ optdepends=('yt-dlp: play YouTube and other sites'
             'xdg-desktop-portal: native open dialogs')
 conflicts=('lumen')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('2538ac4ed475376285eccf08184bf0af5a482ccc05109630f6d42a4d6a7a3ba0')
 
 build() {
   cmake -B build -S "lumen-$pkgver" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
