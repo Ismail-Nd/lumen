@@ -61,7 +61,22 @@ Press `?` in the app for the full, searchable list. The most used:
 | ? | All shortcuts |
 | Q | Quit |
 
+## Install
+
+On Arch Linux and Omarchy, from the AUR:
+
+```sh
+yay -S lumen-player
+```
+
+The package is called `lumen-player` because `lumen` was taken on the AUR; the command is `lumen`, and Lumen appears in the app launcher.
+
+### Updates
+
+Every new version is a [GitHub release](https://github.com/Ismail-Nd/lumen/releases) and reaches the AUR at the same time, so `yay -Syu` brings it with the rest of your system. Lumen also says so itself: once per launch it asks GitHub for the latest release, and a newer one shows as an **Update** pill on the start screen (click it for what's new). The check sends nothing about you. Turn it off from Ctrl+K → "Automatic update checks on/off", or check by hand with Ctrl+K → "Check for updates".
+
 ## Build
+
 
 Needs `cmake`, a C++20 compiler, Qt 6 (base, declarative, svg, wayland), `mpv` (libmpv) and `ffmpeg` (for ffprobe); all part of Omarchy.
 
@@ -71,7 +86,14 @@ bin/test         # builds, then runs the tests offscreen
 cmake --install build --prefix ~/.local   # adds Lumen to the app launcher
 ```
 
-`LUMEN_DEBUG=1 lumen file.mkv` prints mpv's own log.
+`LUMEN_DEBUG=1 lumen file.mkv` prints mpv's own log, and `LUMEN_STARTUP=1 lumen` how long the window took to appear.
+
+### Releasing
+
+1. Set the new version in `CMakeLists.txt` (`project(lumen VERSION x.y.z ...)`) and commit.
+2. `git tag vx.y.z && git push --tags`.
+
+The Release workflow then creates the GitHub release with notes from the commits, fills in `packaging/aur/PKGBUILD` and pushes it to the AUR. Pushing to the AUR needs the AUR account's SSH private key as the repository secret `AUR_SSH_PRIVATE_KEY`; without it the release is still made and the AUR step is skipped.
 
 ## Design
 

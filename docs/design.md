@@ -2,7 +2,7 @@
 
 Lumen is a media player that looks like it belongs next to Monodrive on an Omarchy desktop: thin, quiet, dense, keyboard-first, with the video always the loudest thing on screen. This doc covers the visual language, the tokens, each surface's layout, motion and icons. Views use the tokens in `Theme` (QML singleton) and never invent their own numbers or colors.
 
-References: `docs/ref/monodrive-omarchy-tokyo-night-columns.png`, `docs/ref/monodrive-omarchy-catppuccin-latte-columns.png`, `docs/ref/monodrive-macos-overview.png` (from the Monodrive repo, `public/`).
+Reference: the screenshots in the [Monodrive](https://github.com/donnes/monodrive) repository (`public/`).
 
 ---
 

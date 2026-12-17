@@ -2,7 +2,7 @@
 
 Lumen is an original, KMPlayer-class media player for Omarchy: C++20, Qt 6.12 Quick (Material style), libmpv
 render API (OpenGL). It is built the way Omarchy's own apps are built (read
-`/home/ismail/.claude/skills/omarchy-make-app/SKILL.md` once — especially "Omarchy conventions", "Tests",
+the omarchy-make-app skill (`SKILL.md`) once — especially "Omarchy conventions", "Tests",
 and "Qt Quick traps").
 
 Read first: `docs/design.md` (visual language and tokens — follow it exactly), `docs/kmplayer-features.md`
