@@ -80,7 +80,7 @@ PanelBody {
     }
     PanelSlider {
         label: qsTr("Outline")
-        name: "sub-border-size"
+        name: "sub-outline-size"
         from: 0
         to: 10
         step: 0.1
@@ -148,7 +148,7 @@ PanelBody {
     PanelSegmented {
         label: qsTr("Auto-load")
         choices: [qsTr("Off"), qsTr("Exact"), qsTr("Fuzzy")]
-        current: ["no", "exact", "fuzzy"].indexOf(player.props["sub-auto"] || "fuzzy")
+        current: ["no", "exact", "fuzzy"].indexOf(player.props["sub-auto"] === false ? "no" : player.props["sub-auto"] ?? "fuzzy")
         onChosen: i => player.set("sub-auto", ["no", "exact", "fuzzy"][i])
     }
     PanelOptionField { label: qsTr("Folders"); name: "sub-file-paths"; separator: ":"; hint: qsTr("subs:captions") }

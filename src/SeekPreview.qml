@@ -32,16 +32,16 @@ Item {
 
     Connections {
         target: player
-        function onPathChanged() {
-            preview.imageUrl = ""
-            if (typeof thumbnails !== "undefined" && typeof thumbnails.setSource === "function")
-                thumbnails.setSource(player.path)
-        }
+        function onPathChanged() { preview.imageUrl = "" }
     }
     Connections {
         target: typeof thumbnails !== "undefined" ? thumbnails : null
         ignoreUnknownSignals: true
-        function onThumbnailReady(seconds, imageUrl) { preview.imageUrl = imageUrl }
+        function onThumbnailReady(seconds, imageUrl) {
+            // A slow decode can finish after the pointer returned to a cache hit.
+            if (Math.abs(seconds - thumbnails.snap(preview.requestSecond)) < 0.001)
+                preview.imageUrl = imageUrl
+        }
     }
 
     ChromeShadow { anchors.fill: card }

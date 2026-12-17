@@ -71,7 +71,6 @@ int main(int argc, char *argv[]) {
     history.attach(&player);
     settings.apply(&player);
     thumbnails.attach(&player);
-    mediaInfo.attach(&player);
     QObject::connect(&player, &Player::pathChanged, &picker, [&] { picker.followFile(player.path()); });
 
     // IBM Plex Sans and Lilex, the faces Monodrive sets its interface in on
@@ -93,6 +92,7 @@ int main(int argc, char *argv[]) {
     qmlRegisterType<MpvSoftwareVideo>("Lumen", 1, 0, "MpvSoftwareVideo");
     qmlRegisterUncreatableType<Player>("Lumen", 1, 0, "Player", "Player is provided by the app");
 
+    // Destroy the window and its render contexts before terminating libmpv.
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
     engine.rootContext()->setContextProperty("translator", &translator);

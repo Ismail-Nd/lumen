@@ -25,6 +25,7 @@ struct mpv_event_property;
 class Player : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool active READ active NOTIFY activeChanged)
+    Q_PROPERTY(bool renderReady READ renderReady NOTIFY renderReadyChanged)
     Q_PROPERTY(bool hasMedia READ hasMedia NOTIFY hasMediaChanged)
     Q_PROPERTY(bool paused READ paused WRITE setPaused NOTIFY pausedChanged)
     Q_PROPERTY(double position READ position NOTIFY positionChanged)
@@ -57,6 +58,7 @@ public:
     mpv_handle *handle() const { return m_mpv; }
 
     bool active() const { return m_mpv != nullptr; }
+    bool renderReady() const { return m_renderReady; }
     bool hasMedia() const { return m_hasMedia; }
     bool paused() const { return m_paused; }
     double position() const { return m_position; }
@@ -124,6 +126,7 @@ public:
 
 signals:
     void activeChanged();
+    void renderReadyChanged();
     void hasMediaChanged();
     void pausedChanged();
     void positionChanged();
@@ -145,6 +148,8 @@ signals:
     void errorChanged();
     // A new file has started playing.
     void fileLoaded();
+    // Render callbacks target the player, which outlives both video surfaces.
+    void videoUpdateRequested();
     // The file played to its end (not stopped, not replaced).
     void endReached();
     // A short notice worth showing on screen, already in the user's language.
@@ -192,6 +197,9 @@ private:
     double m_cacheAhead = 0;
     bool m_seeking = false;
     bool m_eof = false;
+    bool m_endReported = false;
+    bool m_manualPause = false;
+    bool m_changingFile = false;
     QString m_hwdec;
     QString m_error;
 };

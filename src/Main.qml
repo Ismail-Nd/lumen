@@ -39,7 +39,9 @@ ApplicationWindow {
     property bool chromeVisible: true
     // Anything that must keep the chrome up (a menu, a drag) bumps this.
     property int chromeHolds: 0
-    readonly property bool overlayOpen: commandPalette.visible || shortcuts.visible
+    property CommandPalette commandPalette
+    property ShortcutsOverlay shortcuts
+    readonly property bool overlayOpen: !!commandPalette?.visible || !!shortcuts?.visible
     property bool compact: width < 640
     // The compact, pinned mini player (MiniMode.qml): no top bar or side
     // panel, and the controls only show while the pointer is over the window.
@@ -63,8 +65,16 @@ ApplicationWindow {
     function showOsd(icon, text, value) { osd.show(icon, text, value === undefined ? -1 : value) }
     function togglePanel(name) { win.panel = win.panel === name ? "" : name }
     function openPanel(name) { win.panel = name }
-    function openPalette(prefix) { commandPalette.openWith(prefix === undefined ? "" : prefix) }
-    function showShortcuts() { shortcuts.open() }
+    function openPalette(prefix) {
+        if (!commandPalette)
+            commandPalette = paletteFactory.createObject(win.contentItem)
+        commandPalette.openWith(prefix)
+    }
+    function showShortcuts() {
+        if (!shortcuts)
+            shortcuts = shortcutsFactory.createObject(win.contentItem)
+        shortcuts.open()
+    }
     function toggleMini() { miniMode.toggle() }
     function poke() {
         chromeVisible = true
@@ -72,12 +82,13 @@ ApplicationWindow {
     }
 
     // ── Auto-hide (design.md §5) ──────────────────────────────────────────
+    onChromeHoldsChanged: if (chromeHolds === 0 && player.hasMedia) hideTimer.restart()
     Timer {
         id: hideTimer
         interval: 1500
         onTriggered: {
             if (player.hasMedia && !player.paused && win.chromeHolds === 0 && !win.overlayOpen
-                    && !controlBar.hovered && !topBar.hovered)
+                    && !controlBar?.hovered && !topBar.hovered)
                 win.chromeVisible = false
         }
     }
@@ -95,8 +106,9 @@ ApplicationWindow {
 
     // Subtitles rise above the control bar while it shows and sink back when
     // it hides. mpv measures the margin on a 720-line canvas.
-    readonly property int subtitleLift: player.hasMedia && controlBar.shown && stage.height > 0
-        ? Math.round((controlBar.height + controlBar.anchors.bottomMargin + ui.s4) * 720 / stage.height)
+    readonly property ControlBar controlBar: controlLoader.item as ControlBar
+    readonly property int subtitleLift: player.hasMedia && controlBar?.shown && stage.height > 0
+        ? Math.round((controlBar.height + controlLoader.anchors.bottomMargin + ui.s4) * 720 / stage.height)
         : 22
     onSubtitleLiftChanged: if (player.active) player.set("sub-margin-y", subtitleLift)
     Connections {
@@ -132,9 +144,9 @@ ApplicationWindow {
                 id: videoLoader
                 anchors.fill: parent
                 active: player.active
-                // Closed, the surface would still cover the start screen with
-                // the last frame or a cleared, see-through texture; hide it.
-                visible: player.hasMedia
+                // Qt needs a visible item to create the first GL framebuffer.
+                // Once ready, keep the last frame off the idle screen.
+                visible: player.hasMedia || !player.renderReady
                 // OpenGL is the fast path; the software renderer only covers
                 // a scene graph that has no GL (offscreen, broken drivers).
                 sourceComponent: GraphicsInfo.api === GraphicsInfo.Software ? softwareVideo : glVideo
@@ -161,6 +173,7 @@ ApplicationWindow {
                 property point pressPoint
                 property bool moved: false
                 onPressed: mouse => {
+                    stage.forceActiveFocus()
                     pressPoint = Qt.point(mouse.x, mouse.y)
                     moved = false
                 }
@@ -209,14 +222,17 @@ ApplicationWindow {
                 shown: !win.mini && (!player.hasMedia || win.chromeVisible)
             }
 
-            ControlBar {
-                id: controlBar
+            Loader {
+                id: controlLoader
+                active: player.active
                 visible: player.hasMedia
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: win.mini ? ui.s3 : win.compact ? ui.s4 : ui.s6
                 width: Math.min(parent.width - (win.mini ? ui.s4 : win.compact ? ui.s6 : ui.s8), 920)
-                shown: win.mini ? stageHover.hovered || hovered || win.chromeHolds > 0 : win.chromeVisible
+                sourceComponent: ControlBar {
+                    shown: win.mini ? stageHover.hovered || hovered || win.chromeHolds > 0 : win.chromeVisible
+                }
             }
 
             Osd {
@@ -251,8 +267,8 @@ ApplicationWindow {
     }
 
     VideoMenu { id: videoMenu }
-    CommandPalette { id: commandPalette }
-    ShortcutsOverlay { id: shortcuts }
+    Component { id: paletteFactory; CommandPalette {} }
+    Component { id: shortcutsFactory; ShortcutsOverlay {} }
 
     Component.onCompleted: {
         if (startFiles.length > 0)

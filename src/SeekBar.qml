@@ -16,9 +16,9 @@ Item {
     // for a moment after release until mpv has caught up.
     property real dragTime: 0
     property bool settling: false
-    readonly property real shownTime: dragging || settling ? dragTime : player.position
+    readonly property real shownTime: dragging || settling ? dragTime : visible ? player.position : 0
     readonly property real playedX: duration > 0 ? Math.max(0, Math.min(1, shownTime / duration)) * width : 0
-    readonly property real bufferedX: duration > 0
+    readonly property real bufferedX: visible && duration > 0
         ? Math.max(0, Math.min(1, (player.position + player.cacheAhead) / duration)) * width : 0
     readonly property real thickness: active ? 5 : restThickness
 
@@ -176,9 +176,16 @@ Item {
     }
     Connections {
         target: player
-        enabled: seek.settling
+        function onHasMediaChanged() {
+            if (!player.hasMedia) {
+                scrubTimer.stop()
+                settleTimer.stop()
+                seek.settling = false
+                mouse.release()
+            }
+        }
         function onSeekingChanged() {
-            if (!player.seeking)
+            if (seek.settling && !player.seeking)
                 seek.settling = false
         }
     }
@@ -221,10 +228,12 @@ Item {
             seek.lastSeekAt = 0
         }
         onPositionChanged: m => {
-            if (pressed)
+            if (held)
                 seek.scrubTo(m.x)
         }
         onReleased: m => {
+            if (!held)
+                return
             scrubTimer.stop()
             seek.dragTime = seek.timeAt(m.x)
             player.seek(seek.dragTime, true)

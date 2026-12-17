@@ -4,8 +4,8 @@ PanelBody {
     id: video
     observe: ["video-aspect-override", "keepaspect", "panscan", "video-crop", "video-rotate",
               "vf", "hwdec", "deinterlace", "tone-mapping", "target-peak", "video-params"]
-    readonly property var ratios: [-1, 16/9, 4/3, 21/9, 1]
-    readonly property var aspect: player.props["video-aspect-override"] ?? -1
+    readonly property var ratios: [-2, 16/9, 4/3, 21/9, 1]
+    readonly property var aspect: player.props["video-aspect-override"] ?? -2
     readonly property var sizes: player.props["video-params"] || {}
     readonly property string decoder: String(player.props.hwdec ?? "auto-safe")
     readonly property var colors: [
@@ -38,7 +38,7 @@ PanelBody {
                 player.command(["vf", "remove", "@" + filter.label])
         }
         resetPan()
-        const defaults = {"video-zoom": 0, "video-aspect-override": -1, "video-crop": "", "video-rotate": 0,
+        const defaults = {"video-zoom": 0, "video-aspect-override": "no", "video-crop": "", "video-rotate": 0,
                           keepaspect: true, panscan: 0, deinterlace: false, hwdec: "auto-safe",
                           "tone-mapping": "auto", "target-peak": "auto"}
         for (const key in defaults)
@@ -49,7 +49,7 @@ PanelBody {
     PanelSegmented {
         choices: [qsTr("Auto"), qsTr("16:9"), qsTr("4:3"), qsTr("21:9"), qsTr("1:1")]
         current: video.ratios.findIndex(r => Math.abs(r - video.aspect) < 0.001)
-        onChosen: i => player.set("video-aspect-override", video.ratios[i])
+        onChosen: i => player.set("video-aspect-override", i ? video.ratios[i] : "no")
     }
     PanelSegmented {
         choices: [qsTr("Fit"), qsTr("Fill"), qsTr("Stretch")]

@@ -14,37 +14,40 @@ void *procAddress(void *, const char *name) {
     return context ? reinterpret_cast<void *>(context->getProcAddress(name)) : nullptr;
 }
 
+// Qt can delete a QML item before its scene graph renderer. Queue updates
+// through the longer-lived player so Qt drops them with the receiving item.
+void requestUpdate(void *player) {
+    emit static_cast<Player *>(player)->videoUpdateRequested();
+}
+
+void releaseContext(mpv_render_context *context) {
+    if (context) {
+        mpv_render_context_set_update_callback(context, nullptr, nullptr);
+        mpv_render_context_free(context);
+    }
+}
+
 // Lives on the scene graph's render thread; owns the mpv render context,
 // which must be created and freed there, with the GL context current.
 class MpvRenderer : public QQuickFramebufferObject::Renderer {
 public:
-    explicit MpvRenderer(MpvVideo *item) : m_item(item) {}
+    explicit MpvRenderer(const MpvVideo *item) : m_player(item->player()), m_window(item->window()) {}
 
-    ~MpvRenderer() override {
-        if (m_context)
-            mpv_render_context_free(m_context);
-    }
+    ~MpvRenderer() override { releaseContext(m_context); }
 
     QOpenGLFramebufferObject *createFramebufferObject(const QSize &size) override {
-        if (!m_context && m_item->player() && m_item->player()->handle()) {
+        if (!m_context && m_player && m_player->handle()) {
             mpv_opengl_init_params gl{procAddress, nullptr};
-            int advanced = 1;
+            // Qt suspends rendering for hidden windows. Advanced control would
+            // require servicing every update even while the window is hidden.
             mpv_render_param params[] = {
                 {MPV_RENDER_PARAM_API_TYPE, const_cast<char *>(MPV_RENDER_API_TYPE_OPENGL)},
                 {MPV_RENDER_PARAM_OPENGL_INIT_PARAMS, &gl},
-                {MPV_RENDER_PARAM_ADVANCED_CONTROL, &advanced},
                 {MPV_RENDER_PARAM_INVALID, nullptr},
             };
-            if (mpv_render_context_create(&m_context, m_item->player()->handle(), params) >= 0) {
-                // Called from mpv's threads whenever a new frame is ready;
-                // update() is queued to the GUI thread.
-                mpv_render_context_set_update_callback(
-                    m_context,
-                    [](void *item) {
-                        QMetaObject::invokeMethod(static_cast<MpvVideo *>(item), "update", Qt::QueuedConnection);
-                    },
-                    m_item);
-                m_item->player()->renderContextReady();
+            if (mpv_render_context_create(&m_context, m_player->handle(), params) >= 0) {
+                mpv_render_context_set_update_callback(m_context, requestUpdate, m_player);
+                m_player->renderContextReady();
             } else {
                 m_context = nullptr;
             }
@@ -65,13 +68,14 @@ public:
             {MPV_RENDER_PARAM_INVALID, nullptr},
         };
         // mpv issues its own GL calls; Qt must know so it restores its state.
-        m_item->window()->beginExternalCommands();
+        m_window->beginExternalCommands();
         mpv_render_context_render(m_context, params);
-        m_item->window()->endExternalCommands();
+        m_window->endExternalCommands();
     }
 
 private:
-    MpvVideo *m_item;
+    Player *m_player;
+    QQuickWindow *m_window;
     mpv_render_context *m_context = nullptr;
 };
 
@@ -85,13 +89,17 @@ MpvVideo::MpvVideo(QQuickItem *parent) : QQuickFramebufferObject(parent) {}
 void MpvVideo::setPlayer(Player *player) {
     if (m_player == player)
         return;
+    if (m_player)
+        disconnect(m_player, nullptr, this, nullptr);
     m_player = player;
+    if (player)
+        connect(player, &Player::videoUpdateRequested, this, &QQuickItem::update, Qt::QueuedConnection);
     emit playerChanged();
     update();
 }
 
 QQuickFramebufferObject::Renderer *MpvVideo::createRenderer() const {
-    return new MpvRenderer(const_cast<MpvVideo *>(this));
+    return new MpvRenderer(this);
 }
 
 #include <QPainter>
@@ -102,14 +110,19 @@ MpvSoftwareVideo::MpvSoftwareVideo(QQuickItem *parent) : QQuickPaintedItem(paren
 }
 
 MpvSoftwareVideo::~MpvSoftwareVideo() {
-    if (m_context)
-        mpv_render_context_free(m_context);
+    releaseContext(m_context);
 }
 
 void MpvSoftwareVideo::setPlayer(Player *player) {
     if (m_player == player)
         return;
+    if (m_player)
+        disconnect(m_player, nullptr, this, nullptr);
+    releaseContext(m_context);
+    m_context = nullptr;
     m_player = player;
+    if (player)
+        connect(player, &Player::videoUpdateRequested, this, [this] { update(); }, Qt::QueuedConnection);
     emit playerChanged();
     attach();
 }
@@ -125,10 +138,7 @@ void MpvSoftwareVideo::attach() {
         m_context = nullptr;
         return;
     }
-    mpv_render_context_set_update_callback(
-        m_context,
-        [](void *item) { QMetaObject::invokeMethod(static_cast<MpvSoftwareVideo *>(item), "update", Qt::QueuedConnection); },
-        this);
+    mpv_render_context_set_update_callback(m_context, requestUpdate, m_player);
     m_player->renderContextReady();
 }
 
@@ -136,7 +146,10 @@ void MpvSoftwareVideo::paint(QPainter *painter) {
     if (!m_context)
         return;
     const qreal dpr = window() ? window()->effectiveDevicePixelRatio() : 1.0;
-    QImage frame(QSize(int(width() * dpr), int(height() * dpr)), QImage::Format_RGB32);
+    const QSize pixels(int(width() * dpr), int(height() * dpr));
+    if (m_frame.size() != pixels)
+        m_frame = QImage(pixels, QImage::Format_RGB32);
+    QImage &frame = m_frame;
     if (frame.isNull())
         return;
     int size[2] = {frame.width(), frame.height()};

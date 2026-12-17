@@ -1,13 +1,10 @@
 #include "player.h"
 
-#include <QDir>
-#include <QFileInfo>
+#include <QFuture>
 #include <QMetaObject>
 #include <QLocale>
 #include <QSet>
-#include <QPointer>
 #include <QThread>
-#include <QThreadPool>
 #include "subtitlefinder.h"
 #include <QTimer>
 #include <clocale>
@@ -68,8 +65,10 @@ double toSeconds(const QVariant &v) { return v.isValid() ? v.toDouble() : -1; }
 Player::Player(QObject *parent) : QObject(parent) {}
 
 Player::~Player() {
-    if (m_mpv)
+    if (m_mpv) {
+        mpv_set_wakeup_callback(m_mpv, nullptr, nullptr);
         mpv_terminate_destroy(m_mpv);
+    }
 }
 
 bool Player::ensure() {
@@ -112,11 +111,15 @@ bool Player::ensure() {
     opt("sub-auto", "fuzzy");
     opt("audio-file-auto", "fuzzy");
     opt("screenshot-format", "png");
-    opt("screenshot-template", "lumen-%F-%wH.%wM.%wS");
+    opt("screenshot-template", "lumen-%F-%wH.%wM.%wS-%n");
     opt("volume-max", "200");
     opt("sub-font-size", "46");
-    opt("sub-border-size", "2.5");
+    opt("sub-outline-size", "2.5");
     opt("osd-level", "0");
+
+    opt("volume", QByteArray::number(m_volume).constData());
+    opt("mute", m_muted ? "yes" : "no");
+    opt("speed", QByteArray::number(m_speed).constData());
 
     if (mpv_initialize(m_mpv) < 0) {
         mpv_terminate_destroy(m_mpv);
@@ -124,9 +127,6 @@ bool Player::ensure() {
         setError(tr("The playback engine could not start."));
         return false;
     }
-    mpv_set_property_string(m_mpv, "volume", QByteArray::number(m_volume).constData());
-    mpv_set_property_string(m_mpv, "mute", m_muted ? "yes" : "no");
-    mpv_set_property_string(m_mpv, "speed", QByteArray::number(m_speed).constData());
 
     for (int i = 0; i < kCoreCount; ++i)
         mpv_observe_property(m_mpv, quint64(i), kCore[i], MPV_FORMAT_NODE);
@@ -176,7 +176,10 @@ void Player::renderContextReady() {
         QMetaObject::invokeMethod(this, &Player::renderContextReady, Qt::QueuedConnection);
         return;
     }
-    m_renderReady = true;
+    if (!m_renderReady) {
+        m_renderReady = true;
+        emit renderReadyChanged();
+    }
     if (m_pendingTarget.isEmpty())
         return;
     const QString target = m_pendingTarget;
@@ -190,12 +193,15 @@ void Player::loadNow(const QString &target, double start) {
     const char *args[] = {"loadfile", file.constData(), "replace", "-1", options.constData(), nullptr};
     if (options.isEmpty())
         args[3] = nullptr;
+    m_changingFile = true;
     mpv_command_async(m_mpv, 0, args);
-    if (m_paused)
-        setPaused(false);
+    // A keep-open pause may still be in the event queue when a user skips.
+    setPaused(false);
 }
 
 void Player::stop() {
+    m_pendingTarget.clear();
+    m_changingFile = true;
     if (!m_mpv)
         return;
     if (m_hasMedia)
@@ -207,8 +213,11 @@ void Player::stop() {
 void Player::togglePause() { setPaused(!m_paused); }
 
 void Player::setPaused(bool paused) {
+    m_manualPause = paused;
+    if (!paused && m_endReported && !m_changingFile)
+        seek(0);
     if (m_mpv)
-        mpv_set_property_string(m_mpv, "pause", paused ? "yes" : "no");
+        set("pause", paused);
     if (m_paused != paused) {
         m_paused = paused;
         emit pausedChanged();
@@ -266,6 +275,7 @@ void Player::seekRelative(double seconds, bool exact) {
 void Player::frameStep(bool backwards) {
     if (!m_mpv || !m_hasMedia)
         return;
+    m_manualPause = true;
     const char *args[] = {backwards ? "frame-back-step" : "frame-step", nullptr};
     mpv_command_async(m_mpv, 0, args);
 }
@@ -302,8 +312,8 @@ void Player::clearAbLoop() {
 void Player::screenshot(const QString &folder, bool withSubtitles) {
     if (!m_mpv || !m_hasMedia)
         return;
-    QDir().mkpath(folder);
-    set("screenshot-directory", folder);
+    // mpv creates the directory on its worker when the first shot is saved.
+    set("screenshot-dir", folder);
     const char *args[] = {"screenshot", withSubtitles ? "subtitles" : "video", nullptr};
     // Userdata 2 marks the reply, which tells whether the shot was written.
     mpv_command_async(m_mpv, 2, args);
@@ -376,14 +386,28 @@ void Player::drainEvents() {
         mpv_event *event = mpv_wait_event(m_mpv, 0);
         switch (event->event_id) {
         case MPV_EVENT_NONE:
+            // Audio can report EOF while the output device still has several
+            // hundred milliseconds queued. Wait for keep-open's automatic pause
+            // and drain both notifications before advancing or saving history.
+            if (m_hasMedia && !m_changingFile && m_eof && m_paused && !m_manualPause
+                && !m_seeking && !m_endReported) {
+                m_endReported = true;
+                if (m_duration > 0 && m_position != m_duration) {
+                    m_position = m_duration;
+                    emit positionChanged();
+                }
+                emit endReached();
+            }
             return;
         case MPV_EVENT_PROPERTY_CHANGE:
             handleProperty(static_cast<mpv_event_property *>(event->data));
             break;
         case MPV_EVENT_START_FILE:
+            m_eof = m_endReported = false;
             setError({});
             break;
         case MPV_EVENT_FILE_LOADED:
+            m_changingFile = false;
             if (!m_hasMedia) {
                 m_hasMedia = true;
                 emit hasMediaChanged();
@@ -491,17 +515,9 @@ void Player::handleProperty(const mpv_event_property *property) {
         m_hwdec = value.toString();
         emit hwdecChanged();
     } else if (name == "eof-reached") {
-        // keep-open pauses on the last frame instead of ending the file, so
-        // the end shows up here rather than as END_FILE. mpv flips this to
-        // true once per arrival at the end, and back when a seek or a new
-        // file leaves it, so it fires exactly once and never for a manual
-        // pause near the end (which the old position test did).
-        const bool eof = value.toBool();
-        if (eof != m_eof) {
-            m_eof = eof;
-            if (eof && m_hasMedia)
-                emit endReached();
-        }
+        m_eof = value.toBool();
+        if (!m_eof)
+            m_endReported = false;
     }
 }
 
@@ -514,27 +530,22 @@ void Player::findSubtitles() {
     for (const QString &language : QLocale().uiLanguages())
         languages << language.left(2).toLower();
     languages << QStringLiteral("en");
-    QPointer<Player> self(this);
-    QThreadPool::globalInstance()->start([self, path, languages] {
+    // A context-bound continuation is cancelled when the player goes away.
+    QtFuture::makeReadyVoidFuture().then(QtFuture::Launch::Async, [path, languages] {
         const QList<SubtitleFinder::Found> found = SubtitleFinder::find(path);
-        if (found.isEmpty())
-            return;
         const int best = SubtitleFinder::preferred(found, languages);
         QList<QPair<QString, QString>> pairs;
         for (const auto &f : found)
             pairs.append({f.path, f.title});
-        QMetaObject::invokeMethod(
-            self.data(), [self, path, pairs, best] {
-                if (self)
-                    self->addFoundSubtitles(path, pairs, best);
-            },
-            Qt::QueuedConnection);
+        return std::pair{pairs, best};
+    }).then(this, [this, path](const std::pair<QList<QPair<QString, QString>>, int> &result) {
+        addFoundSubtitles(path, result.first, result.second);
     });
 }
 
 void Player::addFoundSubtitles(const QString &forPath, const QList<QPair<QString, QString>> &found, int best) {
     // The user may have moved on to another file while the folder was read.
-    if (!m_mpv || forPath != m_path)
+    if (!m_hasMedia || m_changingFile || forPath != m_path)
         return;
     QSet<QString> loaded;
     bool showing = false;

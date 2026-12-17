@@ -28,7 +28,6 @@ private:
 };
 
 #include <QImage>
-#include <QMutex>
 #include <QQuickPaintedItem>
 
 struct mpv_render_context;
@@ -55,5 +54,6 @@ private:
     void attach();
 
     QPointer<Player> m_player;
+    QImage m_frame;
     mpv_render_context *m_context = nullptr;
 };

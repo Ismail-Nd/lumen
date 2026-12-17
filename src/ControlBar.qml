@@ -124,7 +124,7 @@ Item {
                 IconButton {
                     visible: !bar.mini
                     icon: "skip-back"
-                    tip: qsTr("Previous (PgUp)")
+                    tip: actions.lookup("previous").title + " (" + actions.lookup("previous").keys + ")"
                     onClicked: actions.run("previous")
                 }
                 IconButton {
@@ -137,7 +137,7 @@ Item {
                 IconButton {
                     visible: !bar.mini
                     icon: "skip-forward"
-                    tip: qsTr("Next (PgDn)")
+                    tip: actions.lookup("next").title + " (" + actions.lookup("next").keys + ")"
                     onClicked: actions.run("next")
                 }
 

@@ -110,14 +110,14 @@ QtObject {
             ChoiceMenu {
                 title: qsTr("Aspect")
                 icon.name: "ratio"
-                options: [[-1, qsTr("Original")], [4/3, qsTr("4:3")], [16/9, qsTr("16:9")], [16/10, qsTr("16:10")],
+                options: [[-2, qsTr("Original")], [4/3, qsTr("4:3")], [16/9, qsTr("16:9")], [16/10, qsTr("16:10")],
                           [1, qsTr("1:1")], [21/9, qsTr("21:9")], [2.35, qsTr("2.35:1")]]
                 current: {
-                    const ratio = Number(player.props["video-aspect-override"] ?? -1)
+                    const ratio = Number(player.props["video-aspect-override"] ?? -2)
                     return options.find(pair => Math.abs(pair[0] - ratio) < 0.001)?.[0] ?? ratio
                 }
                 onChosen: (value, label) => {
-                    player.set("video-aspect-override", value)
+                    player.set("video-aspect-override", value < 0 ? "no" : value)
                     win.showOsd("ratio", qsTr("Aspect %1").arg(label))
                 }
             }

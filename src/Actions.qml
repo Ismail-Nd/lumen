@@ -13,7 +13,7 @@ Item {
     property bool appendPicked: false
     readonly property bool typing: win.activeFocusItem instanceof TextInput
                                    || win.activeFocusItem instanceof TextEdit
-    readonly property bool blocked: typing || win.overlayOpen || urlDialog.visible || videoMenu.visible
+    readonly property bool blocked: typing || win.overlayOpen || !!urlDialog?.visible || videoMenu.visible
     readonly property var bindings: {
         const result = []
         for (const item of list)
@@ -33,7 +33,8 @@ Item {
         }
     }
 
-    UrlDialog { id: urlDialog }
+    property UrlDialog urlDialog
+    Component { id: urlFactory; UrlDialog {} }
     TextEdit { id: clipboard; visible: false; textFormat: TextEdit.PlainText }
 
     Connections {
@@ -53,12 +54,13 @@ Item {
             win.showOsd("circle-alert", message)
         }
         function onPicked(purpose, urls) {
+            const append = registry.appendPicked
+            registry.appendPicked = false
             if (!urls.length)
                 return
             if (purpose === "files" || purpose === "folder") {
                 // The playlist's Add buttons append; Open replaces.
-                win.openFiles(urls, registry.appendPicked && player.hasMedia)
-                registry.appendPicked = false
+                win.openFiles(urls, append && playlist.count > 0)
             } else if (purpose === "subtitle") {
                 player.addSubtitle(urls[0])
                 player.set("sub-visibility", true)
@@ -108,9 +110,11 @@ Item {
         }
 
         add("open-file", qsTr("Open file…"), files, "file-video", "Ctrl+O", () => {
+            registry.appendPicked = false
             if (typeof picker.openFiles === "function") picker.openFiles()
         })
         add("open-folder", qsTr("Open folder…"), files, "folder-open", "Ctrl+F Ctrl+Shift+O", () => {
+            registry.appendPicked = false
             if (typeof picker.openFolder === "function") picker.openFolder()
         })
         add("add-files", qsTr("Add files to playlist…"), files, "plus", "", () => {
@@ -121,7 +125,11 @@ Item {
             registry.appendPicked = true
             if (typeof picker.openFolder === "function") picker.openFolder()
         })
-        add("open-url", qsTr("Open URL…"), files, "link", "Ctrl+U", () => urlDialog.open())
+        add("open-url", qsTr("Open URL…"), files, "link", "Ctrl+U", () => {
+            if (!urlDialog)
+                urlDialog = urlFactory.createObject(win.contentItem)
+            urlDialog.open()
+        })
         add("recent", qsTr("Recent files"), files, "history", "Ctrl+R", () => win.openPalette(">"))
         add("open-subtitle", qsTr("Load subtitles…"), files, "captions", "Alt+O", () => {
             if (typeof picker.openSubtitle === "function") picker.openSubtitle()
