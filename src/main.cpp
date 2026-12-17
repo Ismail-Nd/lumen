@@ -33,10 +33,23 @@
 #include "thumbnailer.h"
 #include "theme.h"
 #include "translator.h"
+#include "updates.h"
 
 int main(int argc, char *argv[]) {
     QElapsedTimer startup;
     startup.start();
+    // --version and --help answer without a display, before Qt opens one.
+    for (int i = 1; i < argc; ++i) {
+        const QByteArray arg(argv[i]);
+        if (arg == "--version" || arg == "-v") {
+            std::printf("lumen %s\n", LUMEN_VERSION);
+            return 0;
+        }
+        if (arg == "--help" || arg == "-h") {
+            std::printf("Usage: lumen [file or URL ...]\n\nA fast, keyboard-first media player. Press ? in the window for shortcuts.\n");
+            return 0;
+        }
+    }
     // mpv renders through OpenGL, so the scene graph must use it too; it has
     // to be chosen before the first window exists.
     QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
@@ -45,7 +58,7 @@ int main(int argc, char *argv[]) {
     QQuickWindow::setDefaultAlphaBuffer(true);
     QGuiApplication app(argc, argv);
     app.setApplicationName("lumen");
-    app.setApplicationVersion("0.1.0");
+    app.setApplicationVersion(QStringLiteral(LUMEN_VERSION));
 
     // Matches the window to lumen.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
@@ -88,6 +101,8 @@ int main(int argc, char *argv[]) {
     history.attach(&player);
     settings.apply(&player);
     thumbnails.attach(&player);
+    Updates updates(QStringLiteral(LUMEN_VERSION), &settings);
+    updates.checkSoon();
     AudioScope audioScope;
     audioScope.attach(&player);
     QObject::connect(&player, &Player::pathChanged, &picker, [&] { picker.followFile(player.path()); });
@@ -130,6 +145,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("picker", &picker);
     engine.rootContext()->setContextProperty("system", new System({}, &engine));
     engine.rootContext()->setContextProperty("audioScope", &audioScope);
+    engine.rootContext()->setContextProperty("updates", &updates);
     // Files given on the command line, as absolute URLs, for Main.qml to play.
     QStringList startFiles;
     for (const QString &arg : app.arguments().mid(1))

@@ -100,6 +100,10 @@ ApplicationWindow {
         function onMessage(text) { win.showOsd("info", text) }
         function onErrorChanged() { if (player.error !== "") win.showOsd("circle-alert", player.error) }
     }
+    Connections {
+        target: typeof updates !== "undefined" ? updates : null
+        function onMessage(text) { win.showOsd("refresh-cw", text) }
+    }
 
     Actions { id: actions }
     MiniMode { id: miniMode }

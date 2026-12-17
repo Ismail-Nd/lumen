@@ -307,6 +307,14 @@ Item {
                 }
                 win.showOsd("audio-lines", style[1])
             })
+        add("check-updates", qsTr("Check for updates"), windowGroup, "refresh-cw", "", () => {
+            if (typeof updates !== "undefined") updates.check()
+        })
+        add("updates-off", qsTr("Automatic update checks on/off"), windowGroup, "refresh-cw", "", () => {
+            const on = typeof settings.value === "function" ? settings.value("updates.check", true) !== false : true
+            if (typeof settings.setValue === "function") settings.setValue("updates.check", !on)
+            win.showOsd("refresh-cw", on ? qsTr("Update checks off") : qsTr("Update checks on"))
+        })
         add("toggle-glass", qsTr("Glass window"), windowGroup, "layers", "Ctrl+Shift+G", () => {
             if (typeof settings.setValue !== "function")
                 return

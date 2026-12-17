@@ -1,0 +1,49 @@
+name: Release
+
+# Pushing a tag like v0.2.0 publishes that version: a GitHub release with
+# notes from the commits since the last one, then the AUR package, so
+# everyone who installed lumen-player gets it with their next `yay -Syu`.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      # Read by the AUR step's condition; a step's own env isn't visible there.
+      AUR_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          grep -q "project(lumen VERSION $tag " CMakeLists.txt || { echo "CMakeLists.txt is not at $tag"; exit 1; }
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --title "Lumen ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag
+
+      - name: Fill in the AUR recipe
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          curl -fsSL "https://github.com/${GITHUB_REPOSITORY}/archive/refs/tags/${GITHUB_REF_NAME}.tar.gz" -o source.tar.gz
+          sum=$(sha256sum source.tar.gz | cut -d' ' -f1)
+          sed -i "s/^pkgver=.*/pkgver=$version/; s/^pkgrel=.*/pkgrel=1/; s/^sha256sums=.*/sha256sums=('$sum')/" packaging/aur/PKGBUILD
+
+      - name: Publish to the AUR
+        # Needs the AUR account's SSH key as the repository secret AUR_SSH_PRIVATE_KEY.
+        if: ${{ env.AUR_KEY != '' }}
+        uses: KSXGitHub/github-actions-deploy-aur@v4.2.0
+        with:
+          pkgname: lumen-player
+          pkgbuild: packaging/aur/PKGBUILD
+          commit_username: Ismail-Nd
+          commit_email: Ismail-Nd@users.noreply.github.com
+          ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          commit_message: Update to ${{ github.ref_name }}

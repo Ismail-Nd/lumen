@@ -173,6 +173,15 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: ui.s1
 
+            // A newer release is out: a quiet pill that opens its notes.
+            ChromeTextButton {
+                visible: bar.idle && typeof updates !== "undefined" && updates.available
+                anchors.verticalCenter: parent.verticalCenter
+                text: typeof updates !== "undefined" ? qsTr("Update %1").arg(updates.latest) : ""
+                tip: qsTr("Lumen %1 is out. Update with your package manager (yay -Syu); click for what's new.")
+                    .arg(typeof updates !== "undefined" ? updates.latest : "")
+                onClicked: Qt.openUrlExternally(updates.url)
+            }
             IconButton {
                 // One click flips between light and dark; Ctrl+Shift+D also
                 // offers following the desktop. The Omarchy look follows the

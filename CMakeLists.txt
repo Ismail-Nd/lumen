@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(lumen LANGUAGES CXX)
+project(lumen VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -33,6 +33,7 @@ target_link_libraries(lumen_core PUBLIC
   Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus Qt6::Svg Qt6::OpenGL
   PkgConfig::MPV)
 target_compile_options(lumen_core PUBLIC -Wall -Wextra)
+target_compile_definitions(lumen_core PUBLIC LUMEN_VERSION="${PROJECT_VERSION}")
 
 add_executable(lumen src/main.cpp ${CMAKE_BINARY_DIR}/lumen.qrc)
 target_link_libraries(lumen PRIVATE lumen_core)

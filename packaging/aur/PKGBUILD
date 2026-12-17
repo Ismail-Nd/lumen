@@ -1,0 +1,35 @@
+# Maintainer: Ismail-Nd <https://github.com/Ismail-Nd>
+# The AUR recipe for Lumen. "lumen" is taken on the AUR by an unrelated tool,
+# so the package is lumen-player; the command, desktop entry and icon stay
+# "lumen". The release workflow fills in pkgver and the checksum and pushes
+# this file to the AUR on every tagged release.
+pkgname=lumen-player
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='A fast, keyboard-first media player for Omarchy, built on mpv and Qt Quick'
+arch=('x86_64' 'aarch64')
+url='https://github.com/Ismail-Nd/lumen'
+license=('MIT')
+depends=('mpv' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'ffmpeg' 'hicolor-icon-theme')
+makedepends=('cmake')
+checkdepends=('dbus')
+optdepends=('yt-dlp: play YouTube and other sites'
+            'xdg-desktop-portal: native open dialogs')
+conflicts=('lumen')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cmake -B build -S "lumen-$pkgver" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build build
+}
+
+check() {
+  QT_QPA_PLATFORM=offscreen LUMEN_NO_UPDATE_CHECK=1 dbus-run-session -- \
+    ctest --test-dir build --output-on-failure --no-tests=error
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  mv "$pkgdir/usr/share/licenses/lumen" "$pkgdir/usr/share/licenses/$pkgname"
+}
