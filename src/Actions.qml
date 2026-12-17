@@ -290,6 +290,11 @@ Item {
             win.showOsd(next === "light" ? "sun" : "moon",
                         next === "dark" ? qsTr("Dark") : next === "light" ? qsTr("Light") : qsTr("Follow the desktop"))
         })
+        add("toggle-waves", qsTr("Sound waves for audio"), windowGroup, "audio-lines", "", () => {
+            player.waves = !player.waves
+            if (typeof settings.setValue === "function") settings.setValue("waves", player.waves)
+            win.showOsd("audio-lines", player.waves ? qsTr("Sound waves on") : qsTr("Sound waves off"))
+        })
         add("toggle-glass", qsTr("Glass window"), windowGroup, "layers", "Ctrl+Shift+G", () => {
             if (typeof settings.setValue !== "function")
                 return

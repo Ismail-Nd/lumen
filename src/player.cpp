@@ -1,5 +1,6 @@
 #include "player.h"
 
+#include <QFile>
 #include <QFuture>
 #include <QMetaObject>
 #include <QLocale>
@@ -116,6 +117,14 @@ bool Player::ensure() {
     opt("sub-font-size", "46");
     opt("sub-outline-size", "2.5");
     opt("osd-level", "0");
+    // Publish what is playing over MPRIS (shell media widgets, media keys)
+    // when the mpv-mpris plugin is installed.
+    for (const char *mpris : {"/usr/lib/mpv-mpris/mpris.so", "/etc/mpv/scripts/mpris.so"}) {
+        if (QFile::exists(QString::fromLatin1(mpris))) {
+            opt("scripts", mpris);
+            break;
+        }
+    }
 
     opt("volume", QByteArray::number(m_volume).constData());
     opt("mute", m_muted ? "yes" : "no");
@@ -404,10 +413,16 @@ void Player::drainEvents() {
             break;
         case MPV_EVENT_START_FILE:
             m_eof = m_endReported = false;
+            if (m_visualizing) {
+                m_visualizing = false;
+                emit visualizingChanged();
+                emit videoParamsChanged();
+            }
             setError({});
             break;
         case MPV_EVENT_FILE_LOADED:
             m_changingFile = false;
+            updateWaves();
             if (!m_hasMedia) {
                 m_hasMedia = true;
                 emit hasMediaChanged();
@@ -568,4 +583,62 @@ void Player::addFoundSubtitles(const QString &forPath, const QList<QPair<QString
     }
     if (added > 0)
         emit message(tr("%n subtitle(s) found", nullptr, added));
+}
+
+void Player::setWaves(bool on) {
+    if (m_waves == on)
+        return;
+    m_waves = on;
+    emit wavesChanged();
+    if (m_hasMedia)
+        updateWaves();
+}
+
+void Player::setWaveColors(const QStringList &colors) {
+    if (m_waveColors == colors || colors.isEmpty())
+        return;
+    m_waveColors = colors;
+    emit wavesChanged();
+    if (m_visualizing)
+        updateWaves();
+}
+
+// Audio with no picture to show (cover art aside) plays over sound waves.
+// mpv draws them itself: showwaves traces the audio in white, and multiplying
+// it with a gradient lays the look's colors across it. The graph is set as a
+// file-local option, so the next file starts clean.
+void Player::updateWaves() {
+    if (!m_mpv)
+        return;
+    bool pictures = false;
+    bool audio = false;
+    for (const QVariant &entry : get("track-list").toList()) {
+        const QVariantMap track = entry.toMap();
+        const QString type = track.value("type").toString();
+        if (type == "audio")
+            audio = true;
+        else if (type == "video" && !track.value("albumart").toBool() && !track.value("image").toBool())
+            pictures = true;
+    }
+    const bool want = m_waves && audio && !pictures;
+    QString graph;
+    if (want) {
+        QStringList stops;
+        for (int i = 0; i < m_waveColors.size() && i < 8; ++i)
+            stops << QStringLiteral("c%1=0x%2").arg(i).arg(QString(m_waveColors[i]).remove('#').right(6));
+        graph = QStringLiteral(
+            "[aid1]asplit[ao][a];"
+            "[a]showwaves=s=1280x400:mode=cline:rate=50:scale=sqrt:draw=full:colors=white,format=gbrp[w];"
+            "gradients=s=1280x400:r=50:n=%1:%2:x0=0:y0=0:x1=1279:y1=0:speed=0.00001,format=gbrp[g];"
+            "[w][g]blend=all_mode=multiply:shortest=1[vo]")
+            .arg(stops.size()).arg(stops.join(':'));
+    }
+    if (want == m_visualizing && !want)
+        return;
+    set("file-local-options/lavfi-complex", graph);
+    if (m_visualizing != want) {
+        m_visualizing = want;
+        emit visualizingChanged();
+        emit videoParamsChanged();
+    }
 }

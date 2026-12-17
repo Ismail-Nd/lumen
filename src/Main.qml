@@ -154,6 +154,40 @@ ApplicationWindow {
                 Component { id: softwareVideo; MpvSoftwareVideo { engine: player } }
             }
 
+            // Audio over sound waves: the title and artist sit above them.
+            Column {
+                id: nowPlaying
+                visible: player.visualizing && !win.mini
+                readonly property var tags: player.props.metadata || {}
+                readonly property string artist: tags.artist || tags.ARTIST || tags.album_artist || tags.performer || ""
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.verticalCenter
+                anchors.bottomMargin: Math.min(parent.width * 400 / 1280, parent.height) / 2 + ui.s7
+                width: Math.min(parent.width - ui.s8 * 2, 720)
+                spacing: ui.s3
+                Component.onCompleted: player.observe("metadata")
+                Text {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
+                    text: player.title
+                    color: "#f4f4f6"
+                    font.family: ui.font
+                    font.pixelSize: 26
+                    font.weight: Font.DemiBold
+                }
+                Text {
+                    width: parent.width
+                    visible: text !== ""
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
+                    text: nowPlaying.artist
+                    color: Qt.rgba(1, 1, 1, 0.6)
+                    font.family: ui.font
+                    font.pixelSize: ui.body
+                }
+            }
+
             IdleView {
                 id: idleView
                 anchors.fill: parent
@@ -270,7 +304,21 @@ ApplicationWindow {
     Component { id: paletteFactory; CommandPalette {} }
     Component { id: shortcutsFactory; ShortcutsOverlay {} }
 
+    // Sound waves for audio take the look's colors.
+    Binding {
+        target: player
+        property: "waveColors"
+        // Eclipse uses its prism; the other looks run their accent from a
+        // deeper, warmer shade to a pale one and back.
+        value: ui.eclipse
+            ? [ui.prism0.toString(), ui.prism1.toString(), ui.prism2.toString(), ui.prism3.toString()]
+            : [ui.mix(ui.accent, Qt.color("#ff5a3d"), 0.35).toString(), ui.accent.toString(),
+               ui.mix(ui.accent, Qt.color("#ffffff"), 0.45).toString(), ui.accent.toString()]
+    }
+
     Component.onCompleted: {
+        if (typeof settings.value === "function")
+            player.waves = settings.value("waves", true) !== false
         if (startFiles.length > 0)
             win.openFiles(startFiles, false)
     }

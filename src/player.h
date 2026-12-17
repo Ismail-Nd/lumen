@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QObject>
+#include <QStringList>
 #include <QQmlPropertyMap>
 #include <QUrl>
 #include <QVariant>
@@ -41,6 +42,11 @@ class Player : public QObject {
     Q_PROPERTY(double abLoopA READ abLoopA NOTIFY abLoopChanged)
     Q_PROPERTY(double abLoopB READ abLoopB NOTIFY abLoopChanged)
     Q_PROPERTY(bool hasVideo READ hasVideo NOTIFY videoParamsChanged)
+    // Audio without pictures plays with sound waves drawn in these colors
+    // (left to right), when `waves` is on.
+    Q_PROPERTY(bool waves READ waves WRITE setWaves NOTIFY wavesChanged)
+    Q_PROPERTY(QStringList waveColors READ waveColors WRITE setWaveColors NOTIFY wavesChanged)
+    Q_PROPERTY(bool visualizing READ visualizing NOTIFY visualizingChanged)
     Q_PROPERTY(int videoWidth READ videoWidth NOTIFY videoParamsChanged)
     Q_PROPERTY(int videoHeight READ videoHeight NOTIFY videoParamsChanged)
     Q_PROPERTY(bool buffering READ buffering NOTIFY bufferingChanged)
@@ -73,7 +79,12 @@ public:
     int chapter() const { return m_chapter; }
     double abLoopA() const { return m_abA; }
     double abLoopB() const { return m_abB; }
-    bool hasVideo() const { return m_videoWidth > 0; }
+    bool hasVideo() const { return m_videoWidth > 0 && !m_visualizing; }
+    bool waves() const { return m_waves; }
+    void setWaves(bool on);
+    QStringList waveColors() const { return m_waveColors; }
+    void setWaveColors(const QStringList &colors);
+    bool visualizing() const { return m_visualizing; }
     int videoWidth() const { return m_videoWidth; }
     int videoHeight() const { return m_videoHeight; }
     bool buffering() const { return m_buffering; }
@@ -127,6 +138,8 @@ public:
 signals:
     void activeChanged();
     void renderReadyChanged();
+    void wavesChanged();
+    void visualizingChanged();
     void hasMediaChanged();
     void pausedChanged();
     void positionChanged();
@@ -200,6 +213,10 @@ private:
     bool m_endReported = false;
     bool m_manualPause = false;
     bool m_changingFile = false;
+    bool m_waves = true;
+    bool m_visualizing = false;
+    QStringList m_waveColors{"#2f6bff", "#8fb4ff", "#f3b7f0", "#ff8a4a"};
+    void updateWaves();
     QString m_hwdec;
     QString m_error;
 };
