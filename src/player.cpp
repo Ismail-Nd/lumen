@@ -443,6 +443,13 @@ void Player::drainEvents() {
             if (end->reason != MPV_END_FILE_REASON_REDIRECT && m_hasMedia && end->reason != MPV_END_FILE_REASON_EOF) {
                 m_hasMedia = false;
                 emit hasMediaChanged();
+                // Closed: the cover and visualizer leave with it.
+                setCoverArt({});
+                if (m_visualizing || m_mpvWaves) {
+                    m_visualizing = m_mpvWaves = false;
+                    emit visualizingChanged();
+                    emit videoParamsChanged();
+                }
             }
             break;
         }

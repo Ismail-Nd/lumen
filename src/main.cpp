@@ -9,6 +9,8 @@
 #include <QQuickWindow>
 #include <QTimer>
 #include <QDir>
+#include <QFile>
+#include <QTemporaryDir>
 #include <QElapsedTimer>
 #include <cstdio>
 #include <QUrl>
@@ -61,8 +63,22 @@ int main(int argc, char *argv[]) {
     Theme theme;
     Player player;
     Playlist playlist;
-    History history;
-    Settings settings;
+    // A screenshot run (`omarchy agent look app`) works on a copy of the
+    // user's history and settings, so pressing keys in it never changes them.
+    QTemporaryDir sandbox;
+    QString historyDir, settingsDir;
+    if (qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT") && sandbox.isValid()) {
+        historyDir = sandbox.filePath("data");
+        settingsDir = sandbox.filePath("config");
+        QDir().mkpath(historyDir);
+        QDir().mkpath(settingsDir);
+        QFile::copy(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/history.json",
+                    historyDir + "/history.json");
+        QFile::copy(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + "/settings.json",
+                    settingsDir + "/settings.json");
+    }
+    History history(historyDir);
+    Settings settings(settingsDir);
     Thumbnailer thumbnails;
     MediaInfo mediaInfo;
     FilePicker picker;

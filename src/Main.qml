@@ -171,7 +171,7 @@ ApplicationWindow {
                 y: music ? Math.round(parent.height * 0.58) : 0
             }
             Visualizer {
-                visible: player.visualizing && !player.mpvWaves && audioScope.ready
+                visible: player.hasMedia && player.visualizing && !player.mpvWaves && audioScope.ready
                 style: player.waveStyle
                 x: Math.round((parent.width - width) / 2)
                 width: Math.min(parent.width - (win.mini ? ui.s4 : ui.s8 * 2), 1100)
@@ -200,7 +200,7 @@ ApplicationWindow {
             // Audio over a visualizer: the cover, title and artist above it.
             Column {
                 id: nowPlaying
-                visible: player.visualizing && !win.mini
+                visible: player.hasMedia && player.visualizing && !win.mini
                 readonly property var tags: player.props.metadata || {}
                 readonly property string artist: tags.artist || tags.ARTIST || tags.album_artist || tags.performer || ""
                 readonly property string album: tags.album || tags.ALBUM || ""
