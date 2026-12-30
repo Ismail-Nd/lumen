@@ -4,13 +4,13 @@
 # "lumen". The release workflow fills in pkgver and the checksum and pushes
 # this file to the AUR on every tagged release.
 pkgname=lumen-player
-pkgver=0.1.1
+pkgver=0.1.2
 pkgrel=1
 pkgdesc='A fast, keyboard-first media player for Omarchy, built on mpv and Qt Quick'
 arch=('x86_64' 'aarch64')
 url='https://github.com/Ismail-Nd/lumen'
 license=('MIT')
-depends=('mpv' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'ffmpeg' 'hicolor-icon-theme')
+depends=('mpv' 'zlib' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'ffmpeg' 'hicolor-icon-theme')
 makedepends=('cmake')
 checkdepends=('dbus')
 optdepends=('yt-dlp: play YouTube and other sites'

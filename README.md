@@ -26,6 +26,8 @@ A fast, keyboard-first media player for Omarchy. It has the feature set of the c
 - **Audio:** track selection, delay, boost up to 200%, normalization, downmix, pitch correction, a 10-band equalizer with presets and preamp.
 - **Music:** audio files play with their cover art over a visualizer drawn from the song itself, in the theme's colors: pulse lines, the whole track (click to jump), dots, equalizer bars, a fine line or a mountain ridge (Ctrl+K → "Visualizer"). Mini mode (Ctrl+M) and a sleep timer (Ctrl+Shift+T) suit long listening.
 - **Subtitles:** track and secondary track, load external, delay, size, position, encoding, style, ASS override.
+- **Online subtitles:** Alt+D finds and loads subtitles from OpenSubtitles. It matches the exact file first, then the title, year or episode taken from the file name. The subtitle is saved beside the video, with ads removed. Subtitles → Find online lets you search and pick a language, and it can download automatically when a video has none.
+- **Subtitle alignment:** Alt+A matches the subtitle on screen to the speech in the video. It fixes a late or early subtitle and the drift from a frame-rate mismatch by rewriting the file, and keeps the original in `~/.cache/lumen/subtitles/original/`. Subtitles found by title are aligned automatically.
 - **Library:** recent files with progress, bookmarks per file, chapters, media info (codec, HDR, bitrate, channels, live dropped frames).
 - **Streams:** open a URL (Ctrl+U); YouTube and other sites play through yt-dlp.
 - **Interface:** a Zed-style command palette (Ctrl+K: `>` files, `#` chapters, `@` tracks, `:` time), a searchable shortcut sheet (`?`), a right-click menu, a floating control bar that hides itself, on-screen messages, fullscreen, always on top, window size presets.
@@ -51,6 +53,8 @@ Press `?` in the app for the full, searchable list. The most used:
 | Ctrl+PgUp / Ctrl+PgDn | Previous / next file |
 | A / S | Cycle audio / subtitle track |
 | [ / ] | Subtitles earlier / later |
+| Alt+D | Download subtitles |
+| Alt+A | Align subtitles to speech |
 | Ctrl+E | Screenshot |
 | Ctrl+B | Add bookmark |
 | Ctrl+O / Ctrl+F / Ctrl+U | Open files / folder / URL |

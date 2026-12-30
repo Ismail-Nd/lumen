@@ -25,6 +25,8 @@
 #include "system.h"
 #include "audioscope.h"
 #include "updates.h"
+#include "onlinesubtitles.h"
+#include "subtitlesync.h"
 #include "thumbnailer.h"
 #include "theme.h"
 #include "translator.h"
@@ -431,6 +433,10 @@ private slots:
         context->setContextProperty("audioScope", &audioScope);
         Updates updates(QStringLiteral("0.1.0"));
         context->setContextProperty("updates", &updates);
+        OnlineSubtitles onlineSubtitles(QStringLiteral("0.1.0"));
+        context->setContextProperty("onlineSubtitles", &onlineSubtitles);
+        SubtitleSync subtitleSync;
+        context->setContextProperty("subtitleSync", &subtitleSync);
         context->setContextProperty("startFiles", QStringList());
         engine.load(QUrl("qrc:/Main.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());

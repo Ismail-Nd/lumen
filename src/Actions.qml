@@ -134,6 +134,31 @@ Item {
         add("open-subtitle", qsTr("Load subtitles…"), files, "captions", "Alt+O", () => {
             if (typeof picker.openSubtitle === "function") picker.openSubtitle()
         })
+        add("download-subtitles", qsTr("Download subtitles"), sound, "globe", "Alt+D", () => {
+            if (!player.hasMedia) {
+                win.showOsd("globe", qsTr("Open a video first"))
+                return
+            }
+            win.showOsd("globe", qsTr("Searching for subtitles…"))
+            onlineSubtitles.fetchBest()
+        })
+        add("align-subtitles", qsTr("Align subtitles to speech"), sound, "audio-waveform", "Alt+A", () => {
+            if (subtitleSync.busy) {
+                subtitleSync.cancel()
+                win.showOsd("audio-waveform", qsTr("Alignment stopped"))
+                return
+            }
+            win.showOsd("audio-waveform", qsTr("Aligning subtitles to speech…"))
+            subtitleSync.alignCurrent()
+        })
+        add("search-subtitles", qsTr("Search subtitles online…"), sound, "search", "", () => {
+            if (typeof win.openPanel === "function") win.openPanel("subtitles")
+        })
+        add("toggle-online-subtitles", qsTr("Download subtitles automatically"), sound, "globe", "", () => {
+            onlineSubtitles.automatic = !onlineSubtitles.automatic
+            win.showOsd("globe", onlineSubtitles.automatic ? qsTr("Subtitles will download automatically")
+                                                           : qsTr("Automatic subtitle downloads off"))
+        })
         add("play-pause", qsTr("Play / pause"), playback, "play", "Space", () => {
             if (!player.hasMedia) {
                 run("open-file")

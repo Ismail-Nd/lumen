@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(lumen VERSION 0.1.1 LANGUAGES CXX)
+project(lumen VERSION 0.1.2 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -9,6 +9,7 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
+find_package(ZLIB REQUIRED)
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 DBus Svg OpenGL Test)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(MPV REQUIRED IMPORTED_TARGET mpv)
@@ -31,7 +32,7 @@ add_library(lumen_core STATIC ${lumen_sources})
 target_include_directories(lumen_core PUBLIC src)
 target_link_libraries(lumen_core PUBLIC
   Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus Qt6::Svg Qt6::OpenGL
-  PkgConfig::MPV)
+  PkgConfig::MPV ZLIB::ZLIB)
 target_compile_options(lumen_core PUBLIC -Wall -Wextra)
 target_compile_definitions(lumen_core PUBLIC LUMEN_VERSION="${PROJECT_VERSION}")
 

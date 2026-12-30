@@ -17,6 +17,69 @@ PanelBody {
     PanelSection { text: qsTr("Subtitle tracks") }
     PanelTrackList { id: primary; kind: "sub" }
     PanelButton { text: qsTr("Load external subtitles…"); onClicked: actions.run("open-subtitle") }
+
+    PanelButton {
+        text: subtitleSync.busy ? qsTr("Aligning…") : qsTr("Align to speech")
+        enabled: !subtitleSync.busy && player.hasMedia
+        onClicked: subtitleSync.alignCurrent()
+    }
+    PanelText {
+        x: ui.s6 - ui.s3
+        width: parent.width - 2 * x
+        visible: !!subtitleSync.status
+        text: subtitleSync.status
+        color: ui.textMuted
+        wrapMode: Text.WordWrap
+    }
+    PanelSection { text: qsTr("Find online") }
+    PanelField {
+        id: onlineQuery
+        hint: onlineSubtitles.guess || qsTr("Movie or show title")
+        onSubmitted: value => onlineSubtitles.search(value)
+    }
+    PanelChoice {
+        id: onlineLanguage
+        readonly property var options: onlineSubtitles.languages()
+        label: qsTr("Language")
+        choices: options.map(l => l.name)
+        current: Math.max(0, options.findIndex(l => l.code === onlineSubtitles.language))
+        onChosen: i => onlineSubtitles.language = options[i].code
+    }
+    PanelButton {
+        text: onlineSubtitles.busy ? qsTr("Searching…") : qsTr("Search OpenSubtitles")
+        enabled: !onlineSubtitles.busy && player.hasMedia
+        onClicked: onlineSubtitles.search(onlineQuery.text.trim())
+    }
+    PanelText {
+        x: ui.s6 - ui.s3
+        width: parent.width - 2 * x
+        visible: !!onlineSubtitles.status
+        text: onlineSubtitles.status
+        color: ui.textMuted
+        elide: Text.ElideRight
+    }
+    Repeater {
+        model: onlineSubtitles.results.slice(0, 12)
+        PanelRow {
+            required property var modelData
+            required property int index
+            text: modelData.file
+            detail: modelData.detail
+            selected: modelData.exact
+            enabled: !onlineSubtitles.busy
+            onClicked: onlineSubtitles.download(index)
+        }
+    }
+    PanelSwitch {
+        text: qsTr("Download automatically when a video has none")
+        on: onlineSubtitles.automatic
+        onChanged: value => onlineSubtitles.automatic = value
+    }
+    PanelSwitch {
+        text: qsTr("Align downloaded subtitles to speech")
+        on: subtitleSync.automatic
+        onChanged: value => subtitleSync.automatic = value
+    }
     PanelSwitch {
         text: qsTr("Show subtitles")
         on: player.props["sub-visibility"] ?? true

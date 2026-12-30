@@ -34,6 +34,8 @@
 #include "theme.h"
 #include "translator.h"
 #include "updates.h"
+#include "onlinesubtitles.h"
+#include "subtitlesync.h"
 
 int main(int argc, char *argv[]) {
     QElapsedTimer startup;
@@ -103,6 +105,17 @@ int main(int argc, char *argv[]) {
     thumbnails.attach(&player);
     Updates updates(QStringLiteral(LUMEN_VERSION), &settings);
     updates.checkSoon();
+    OnlineSubtitles onlineSubtitles(QStringLiteral(LUMEN_VERSION), &settings);
+    onlineSubtitles.attach(&player);
+    QObject::connect(&onlineSubtitles, &OnlineSubtitles::message, &player, &Player::message);
+    SubtitleSync subtitleSync(&settings);
+    subtitleSync.attach(&player);
+    QObject::connect(&subtitleSync, &SubtitleSync::message, &player, &Player::message);
+    // Found by title, a subtitle may be timed for another release: align it.
+    QObject::connect(&onlineSubtitles, &OnlineSubtitles::downloaded, &subtitleSync, [&](const QString &path, bool exact) {
+        if (!exact && subtitleSync.automatic() && path.endsWith(QLatin1String(".srt")))
+            subtitleSync.alignFile(path);
+    });
     AudioScope audioScope;
     audioScope.attach(&player);
     QObject::connect(&player, &Player::pathChanged, &picker, [&] { picker.followFile(player.path()); });
@@ -146,6 +159,8 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("system", new System({}, &engine));
     engine.rootContext()->setContextProperty("audioScope", &audioScope);
     engine.rootContext()->setContextProperty("updates", &updates);
+    engine.rootContext()->setContextProperty("onlineSubtitles", &onlineSubtitles);
+    engine.rootContext()->setContextProperty("subtitleSync", &subtitleSync);
     // Files given on the command line, as absolute URLs, for Main.qml to play.
     QStringList startFiles;
     for (const QString &arg : app.arguments().mid(1))
